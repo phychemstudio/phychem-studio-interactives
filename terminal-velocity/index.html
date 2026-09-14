@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Skydiver & Terminal Velocity (Public) — PhyChem Studio</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; }
+
+  #pcs-tv {
+    --ink: #1a2332;
+    --muted: #5a6a7a;
+    --panel: #ffffff;
+    --accent: #2563eb;
+    --weight: #c62828;
+    --drag: #1565c0;
+    --net: #e65100;
+    --acc: #2e7d32;
+    --vt: #6a1b9a;
+    box-sizing: border-box;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: #eef1f5;
+    color: var(--ink);
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 10px 12px 16px;
+    border: 1px solid #cfd8e3;
+    border-radius: 8px;
+    isolation: isolate;
+  }
+  #pcs-tv *, #pcs-tv *::before, #pcs-tv *::after { box-sizing: border-box; }
+  #pcs-tv .wrap { max-width: 1100px; margin: 0 auto; padding: 0; }
+  #pcs-tv h1 { font-size: 1.2rem; margin: 0 0 2px; font-weight: 700; }
+  #pcs-tv .sub { font-size: 0.82rem; color: var(--muted); margin: 0 0 10px; }
+  #pcs-tv .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 250px;
+    background: var(--panel);
+    border: 1px solid #cfd8e3;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  @media (max-width: 800px) { #pcs-tv .stage { grid-template-columns: 1fr; } }
+  #pcs-tv canvas { display: block; width: 100%; height: auto; max-width: 100%; }
+  #pcs-tv .side {
+    padding: 12px;
+    border-left: 1px solid #e2e8f0;
+    background: #fafbfc;
+    font-size: 0.84rem;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  #pcs-tv .side h2 {
+    margin: 2px 0 0;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #64748b;
+  }
+  #pcs-tv .side .row { display: flex; justify-content: space-between; gap: 8px; }
+  #pcs-tv .side input[type="range"] { width: 100%; accent-color: var(--accent); }
+  #pcs-tv .side .val { font-variant-numeric: tabular-nums; color: var(--muted); }
+  #pcs-tv .side button {
+    font: inherit; padding: 8px 10px; border-radius: 6px; border: 1px solid #cbd5e1;
+    background: #fff; cursor: pointer; font-weight: 600;
+  }
+  #pcs-tv .side button.primary { background: #2563eb; color: #fff; border-color: #1d4ed8; }
+  #pcs-tv .side label.check { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  #pcs-tv .eq {
+    background: #f1f5f9; border-radius: 6px; padding: 8px;
+    font-size: 0.76rem; line-height: 1.4; color: #334155;
+  }
+  #pcs-tv .eq strong { color: var(--ink); }
+  #pcs-tv .readout {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 6px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  #pcs-tv .readout strong { color: var(--ink); }
+  #pcs-tv .hint { margin-top: 8px; font-size: 0.76rem; color: var(--muted); line-height: 1.35; }
+  #pcs-tv .legend {
+    display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: 0.72rem; margin-top: 2px;
+  }
+  #pcs-tv .legend span::before {
+    content: ""; display: inline-block; width: 9px; height: 9px;
+    border-radius: 2px; margin-right: 4px; vertical-align: -1px;
+  }
+  #pcs-tv .legend .w::before { background: var(--weight); }
+  #pcs-tv .legend .d::before { background: var(--drag); }
+  #pcs-tv .legend .n::before { background: var(--net); }
+  #pcs-tv .legend .a::before { background: var(--acc); }
+  #pcs-tv .legend .vt::before { background: var(--vt); }
+
+</style>
+</head>
+<body>
+<!-- Public embed fork of terminal-velocity.html — canvas watermark © PhyChem Studio. Private draft untouched. -->
+<div id="pcs-tv">
+<div class="wrap">
+  <h1>Skydiver &amp; Terminal Velocity</h1>
+  <p class="sub">Public embed · © PhyChem Studio · weight vs drag · F<sub>net</sub> and a → 0 at v<sub>t</sub></p>
+
+  <div class="stage">
+    <canvas id="c" width="820" height="640" aria-label="Skydiver terminal velocity simulation"></canvas>
+    <aside class="side">
+      <h2>Skydiver</h2>
+      <div>
+        <div class="row"><span>Mass m</span><span class="val" id="massVal">80 kg</span></div>
+        <input id="mass" type="range" min="40" max="120" step="1" value="80" />
+      </div>
+      <div>
+        <div class="row"><span>Jump height</span><span class="val" id="hVal">2000 m</span></div>
+        <input id="h0" type="range" min="500" max="4000" step="50" value="2000" />
+      </div>
+
+      <h2>Drag</h2>
+      <label class="check"><input type="checkbox" id="chute" /> Parachute open</label>
+      <div class="eq">
+        <strong>F<sub>d</sub> = ½ ρ C A v²</strong><br />
+        <strong>F<sub>net</sub> = mg − F<sub>d</sub></strong> (down +ve)<br />
+        <strong>a = F<sub>net</sub> / m</strong><br />
+        <strong>v<sub>t</sub> = √(2mg / ρCA)</strong> when F<sub>d</sub> = mg
+      </div>
+
+      <h2>Display</h2>
+      <label class="check"><input type="checkbox" id="showF" checked /> Force arrows (mg, F<sub>d</sub>)</label>
+      <label class="check"><input type="checkbox" id="showNet" checked /> F<sub>net</sub> &amp; a arrows</label>
+      <label class="check"><input type="checkbox" id="showVt" checked /> Mark v<sub>t</sub> on v–t</label>
+
+      <h2>Run</h2>
+      <button type="button" class="primary" id="btnJump">Jump / Reset</button>
+      <button type="button" id="btnPause">Pause</button>
+
+      <div class="legend">
+        <span class="w">mg</span>
+        <span class="d">F<sub>d</sub></span>
+        <span class="n">F<sub>net</sub></span>
+        <span class="a">a</span>
+        <span class="vt">v<sub>t</sub></span>
+      </div>
+    </aside>
+  </div>
+
+  <div class="readout">
+    <span>Height: <strong id="hRead">—</strong></span>
+    <span>Speed: <strong id="vRead">—</strong></span>
+    <span>F<sub>net</sub>: <strong id="fnRead">—</strong></span>
+    <span>a: <strong id="aRead">—</strong></span>
+    <span>v<sub>t</sub>: <strong id="vtRead">—</strong></span>
+  </div>
+  <p class="hint">
+    As speed rises, drag grows with v² until it balances weight — then F<sub>net</sub> ≈ 0 and a ≈ 0 (terminal velocity), while v stays near v<sub>t</sub>.
+    Opening the chute increases A → new, smaller v<sub>t</sub>; F<sub>net</sub> briefly points up (a upward) until speed falls to the new balance.
+    Common misuse: thinking speed falls before terminal velocity is reached.
+  </p>
+</div>
+
+<script>
+(function () {
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+
+  const SKY_W = 300;
+  const GROUND_Y = H - 36;
+  const GRAPH_X = SKY_W + 14;
+  const GRAPH_W = W - GRAPH_X - 14;
+
+  const g = 9.81;
+  const rho = 1.2;
+  const C_body = 1.0;
+  const A_body = 0.7;
+  const A_chute = 28;
+
+  let m = 80, h0 = 2000, y = h0, v = 0, t = 0;
+  let running = false, paused = false, landed = false;
+  let last = performance.now();
+  let lastA = 0, lastFnet = 0;
+
+  const hist = [];
+  const TMAX = 45;
+
+  const massEl = document.getElementById("mass");
+  const h0El = document.getElementById("h0");
+  const massVal = document.getElementById("massVal");
+  const hVal = document.getElementById("hVal");
+  const chuteEl = document.getElementById("chute");
+  const showF = document.getElementById("showF");
+  const showNet = document.getElementById("showNet");
+  const showVt = document.getElementById("showVt");
+  const btnJump = document.getElementById("btnJump");
+  const btnPause = document.getElementById("btnPause");
+
+  function A() { return chuteEl.checked ? A_chute : A_body; }
+  function vtNow() {
+    return Math.sqrt((2 * m * g) / (rho * C_body * A()));
+  }
+  function drag(speed) {
+    return 0.5 * rho * C_body * A() * speed * speed;
+  }
+
+  function syncLabels() {
+    m = parseFloat(massEl.value);
+    h0 = parseFloat(h0El.value);
+    massVal.textContent = m + " kg";
+    hVal.textContent = h0 + " m";
+  }
+  massEl.addEventListener("input", syncLabels);
+  h0El.addEventListener("input", syncLabels);
+  syncLabels();
+
+  function reset(start) {
+    syncLabels();
+    y = h0; v = 0; t = 0;
+    hist.length = 0;
+    lastA = 0; lastFnet = m * g;
+    landed = false;
+    running = !!start;
+    paused = false;
+    btnPause.textContent = "Pause";
+  }
+
+  btnJump.addEventListener("click", () => reset(true));
+  btnPause.addEventListener("click", () => {
+    if (!running && !landed) return;
+    paused = !paused;
+    btnPause.textContent = paused ? "Resume" : "Pause";
+  });
+
+  function worldToSkyY(heightM) {
+    const maxH = Math.max(h0, 500);
+    const topPad = 48, bot = GROUND_Y - 8;
+    const frac = Math.max(0, Math.min(1, heightM / maxH));
+    return bot - frac * (bot - topPad);
+  }
+
+  function drawSky() {
+    const grd = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+    grd.addColorStop(0, "#4aa3d9");
+    grd.addColorStop(0.55, "#b8dff2");
+    grd.addColorStop(1, "#dcecc8");
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, SKY_W, H);
+
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    [[40, 70], [170, 110], [95, 170]].forEach(([cx, cy]) => {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 36, 14, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 22, cy + 4, 28, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.fillStyle = "#5d8a4a";
+    ctx.fillRect(0, GROUND_Y, SKY_W, H - GROUND_Y);
+    ctx.fillStyle = "#4a7338";
+    for (let i = 0; i < SKY_W; i += 14) ctx.fillRect(i, GROUND_Y, 8, 4);
+
+    ctx.strokeStyle = "rgba(0,0,0,0.25)";
+    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    ctx.font = "10px system-ui";
+    ctx.textAlign = "left";
+    const maxH = Math.max(h0, 500);
+    [0, 0.25, 0.5, 0.75, 1].forEach((f) => {
+      const hm = maxH * f;
+      const sy = worldToSkyY(hm);
+      ctx.beginPath();
+      ctx.moveTo(SKY_W - 28, sy);
+      ctx.lineTo(SKY_W - 8, sy);
+      ctx.stroke();
+      ctx.fillText(Math.round(hm) + " m", 6, sy + 3);
+    });
+  }
+
+  function drawSkydiver(sy) {
+    const sx = SKY_W / 2 - 10;
+    const chute = chuteEl.checked;
+
+    if (chute) {
+      ctx.fillStyle = "#ef5350";
+      ctx.strokeStyle = "#b71c1c";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(sx - 42, sy - 28);
+      ctx.quadraticCurveTo(sx, sy - 58, sx + 42, sy - 28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = "#455a64";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(sx - 30, sy - 30); ctx.lineTo(sx - 6, sy - 4);
+      ctx.moveTo(sx + 30, sy - 30); ctx.lineTo(sx + 6, sy - 4);
+      ctx.moveTo(sx, sy - 48); ctx.lineTo(sx, sy - 4);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "#37474f";
+    ctx.beginPath();
+    ctx.arc(sx, sy - 10, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(sx - 6, sy - 4, 12, 18);
+    ctx.strokeStyle = "#37474f";
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    if (!chute) {
+      ctx.moveTo(sx - 6, sy); ctx.lineTo(sx - 18, sy + 8);
+      ctx.moveTo(sx + 6, sy); ctx.lineTo(sx + 18, sy + 8);
+      ctx.moveTo(sx - 3, sy + 14); ctx.lineTo(sx - 10, sy + 28);
+      ctx.moveTo(sx + 3, sy + 14); ctx.lineTo(sx + 10, sy + 28);
+    } else {
+      ctx.moveTo(sx - 6, sy); ctx.lineTo(sx - 12, sy + 10);
+      ctx.moveTo(sx + 6, sy); ctx.lineTo(sx + 12, sy + 10);
+      ctx.moveTo(sx - 3, sy + 14); ctx.lineTo(sx - 5, sy + 26);
+      ctx.moveTo(sx + 3, sy + 14); ctx.lineTo(sx + 5, sy + 26);
+    }
+    ctx.stroke();
+
+    const weight = m * g;
+    const Fd = drag(v);
+    const Fnet = weight - Fd;
+    const a = Fnet / m;
+    lastFnet = Fnet;
+    lastA = a;
+
+    // mg / Fd arrows
+    if (showF.checked && (running || paused) && !landed) {
+      const wLen = Math.min(85, 18 + weight * 0.04);
+      const dLen = Math.min(85, 8 + Fd * 0.04);
+      arrow(sx + 32, sy, 0, 1, wLen, "#c62828", "mg");
+      if (v > 0.3) arrow(sx - 32, sy, 0, -1, Math.max(10, dLen), "#1565c0", "F_d");
+    }
+
+    // F_net and a arrows (same direction; separate colours)
+    if (showNet.checked && (running || paused) && !landed) {
+      const nLen = Math.min(80, 6 + Math.abs(Fnet) * 0.05);
+      const aLen = Math.min(80, 6 + Math.abs(a) * 5);
+      const nDir = Fnet >= 0 ? 1 : -1; // +ve down
+      const aDir = a >= 0 ? 1 : -1;
+      if (Math.abs(Fnet) > 2) {
+        arrow(sx + 58, sy, 0, nDir, Math.max(12, nLen), "#e65100", "F_net");
+      } else {
+        // near zero: small tick / zero mark
+        ctx.fillStyle = "#e65100";
+        ctx.font = "bold 11px system-ui";
+        ctx.textAlign = "left";
+        ctx.fillText("F_net≈0", sx + 48, sy + 4);
+      }
+      if (Math.abs(a) > 0.05) {
+        arrow(sx - 58, sy, 0, aDir, Math.max(12, aLen), "#2e7d32", "a");
+      } else {
+        ctx.fillStyle = "#2e7d32";
+        ctx.font = "bold 11px system-ui";
+        ctx.textAlign = "right";
+        ctx.fillText("a≈0", sx - 48, sy + 4);
+      }
+    }
+  }
+
+  function arrow(x, y, dx, dy, len, color, label) {
+    const x2 = x + dx * len;
+    const y2 = y + dy * len;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - dx * 8 - dy * 5, y2 - dy * 8 + dx * 5);
+    ctx.lineTo(x2 - dx * 8 + dy * 5, y2 - dy * 8 - dx * 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.font = "bold 11px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText(label, x + (dx === 0 ? (x > SKY_W / 2 ? 18 : -18) : 0), y + dy * (len + 14));
+  }
+
+  function drawGraphs() {
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(SKY_W, 0, W - SKY_W, H);
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.beginPath();
+    ctx.moveTo(SKY_W, 0);
+    ctx.lineTo(SKY_W, H);
+    ctx.stroke();
+
+    // 2×2 grid of graphs
+    const pad = 8;
+    const top = 28;
+    const usableH = H - top - 16;
+    const usableW = GRAPH_W;
+    const cellW = (usableW - pad) / 2;
+    const cellH = (usableH - pad) / 2;
+
+    const cells = [
+      { x: GRAPH_X, y: top, label: "v (m/s)" },
+      { x: GRAPH_X + cellW + pad, y: top, label: "a (m/s²)" },
+      { x: GRAPH_X, y: top + cellH + pad, label: "F_net (N)" },
+      { x: GRAPH_X + cellW + pad, y: top + cellH + pad, label: "F (N)" }
+    ];
+
+    const vmax = Math.max(50, vtNow() * 1.2, ...hist.map(p => p.v), 10);
+    const amax = Math.max(g * 1.1, ...hist.map(p => Math.abs(p.a)), 2);
+    const Fmax = Math.max(m * g * 1.25, ...hist.map(p => Math.abs(p.Fnet)), ...hist.map(p => p.Fd), 100);
+
+    // v–t
+    plotCell(cells[0], (p) => p.v, vmax, "#0f172a", false, () => {
+      if (!showVt.checked) return;
+      const vty = cells[0].y + 16 + (cellH - 28) - (vtNow() / vmax) * (cellH - 28);
+      dashH(cells[0].x + 6, cells[0].x + cellW - 6, vty, "#6a1b9a");
+      ctx.fillStyle = "#6a1b9a";
+      ctx.font = "10px system-ui";
+      ctx.textAlign = "right";
+      ctx.fillText("v_t", cells[0].x + cellW - 8, vty - 3);
+    });
+
+    // a–t (can go negative after chute)
+    plotCellSigned(cells[1], (p) => p.a, amax, "#2e7d32");
+
+    // F_net–t
+    plotCellSigned(cells[2], (p) => p.Fnet, Fmax, "#e65100");
+
+    // mg + Fd
+    drawAxes(cells[3].x, cells[3].y, cellW, cellH, "F (N)", "t");
+    const box = cells[3];
+    const gy0 = box.y + 16;
+    const gh = cellH - 28;
+    const wy = gy0 + gh - (m * g / Fmax) * gh;
+    dashH(box.x + 6, box.x + cellW - 6, wy, "#c62828");
+    ctx.fillStyle = "#c62828";
+    ctx.font = "10px system-ui";
+    ctx.textAlign = "left";
+    ctx.fillText("mg", box.x + 8, wy - 3);
+    strokeSeries(box, (p) => p.Fd, Fmax, "#1565c0", false);
+    ctx.fillStyle = "#1565c0";
+    ctx.fillText("F_d", box.x + 8, gy0 + 10);
+  }
+
+  function dashH(x1, x2, y, color) {
+    ctx.strokeStyle = color;
+    ctx.setLineDash([4, 3]);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x1, y);
+    ctx.lineTo(x2, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawAxes(x, y, w, h, ylabel, xlabel) {
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = "#64748b";
+    ctx.font = "10px system-ui";
+    ctx.textAlign = "left";
+    ctx.fillText(ylabel, x + 5, y + 11);
+    ctx.textAlign = "right";
+    ctx.fillText(xlabel, x + w - 5, y + h - 5);
+  }
+
+  function cellW() { return (GRAPH_W - 8) / 2; }
+  function cellH() { return (H - 28 - 16 - 8) / 2; }
+
+  function strokeSeries(cell, getter, maxAbs, color, signed) {
+    const gy0 = cell.y + 16;
+    const gh = cellH() - 28;
+    const gw = cellW() - 12;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    let started = false;
+    hist.forEach((p) => {
+      const x = cell.x + 6 + (Math.min(p.t, TMAX) / TMAX) * gw;
+      let y;
+      if (signed) {
+        y = gy0 + gh / 2 - (getter(p) / maxAbs) * (gh / 2 - 2);
+      } else {
+        y = gy0 + gh - (getter(p) / maxAbs) * gh;
+      }
+      if (!started) { ctx.moveTo(x, y); started = true; }
+      else ctx.lineTo(x, y);
+    });
+    if (started) ctx.stroke();
+  }
+
+  function plotCell(cell, getter, maxAbs, color, signed, extra) {
+    const cw = cellW(), ch = cellH();
+    drawAxes(cell.x, cell.y, cw, ch, cell.label, "t");
+    strokeSeries(cell, getter, maxAbs, color, !!signed);
+    if (extra) extra();
+  }
+
+  function plotCellSigned(cell, getter, maxAbs, color) {
+    const cw = cellW(), ch = cellH();
+    drawAxes(cell.x, cell.y, cw, ch, cell.label, "t");
+    const gy0 = cell.y + 16;
+    const gh = ch - 28;
+    const zeroY = gy0 + gh / 2;
+    dashH(cell.x + 6, cell.x + cw - 6, zeroY, "#cbd5e1");
+    strokeSeries(cell, getter, maxAbs, color, true);
+  }
+
+  function step(dt) {
+    if (!running || paused || landed) return;
+    const weight = m * g;
+    const Fd = drag(v);
+    const Fnet = weight - Fd;
+    const a = Fnet / m;
+    v += a * dt;
+    if (v < 0) v = 0;
+    y -= v * dt;
+    t += dt;
+    lastA = a;
+    lastFnet = Fnet;
+
+    hist.push({ t, v, a, Fnet, Fd, A: A(), vt: vtNow() });
+    while (hist.length > 2 && hist[0].t < t - TMAX) hist.shift();
+
+    if (y <= 0) {
+      y = 0; v = 0;
+      landed = true;
+      running = false;
+    }
+
+    document.getElementById("hRead").textContent = y.toFixed(0) + " m";
+    document.getElementById("vRead").textContent = v.toFixed(1) + " m/s";
+    document.getElementById("fnRead").textContent = Fnet.toFixed(0) + " N";
+    document.getElementById("aRead").textContent = a.toFixed(2) + " m/s²";
+    document.getElementById("vtRead").textContent = vtNow().toFixed(1) + " m/s";
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    step(dt * 1.8);
+
+    ctx.clearRect(0, 0, W, H);
+    drawSky();
+    drawSkydiver(worldToSkyY(y));
+    drawGraphs();
+
+    if (!running && !landed) {
+      document.getElementById("hRead").textContent = h0 + " m";
+      document.getElementById("vRead").textContent = "0.0 m/s";
+      document.getElementById("fnRead").textContent = (m * g).toFixed(0) + " N";
+      document.getElementById("aRead").textContent = "—";
+      document.getElementById("vtRead").textContent = vtNow().toFixed(1) + " m/s";
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  reset(false);
+  requestAnimationFrame(frame);
+})();
+</script>
+</div>
+<script>
+(function () {
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  const COPYRIGHT = "© PhyChem Studio · phychemstudio.com";
+  function drawWatermark() {
+    const pad = 10;
+    ctx.save();
+    ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = "right";
+    ctx.textBaseline = "bottom";
+    const tw = ctx.measureText(COPYRIGHT).width;
+    const th = 16;
+    const x = W - pad;
+    const y = H - pad;
+    ctx.fillStyle = "rgba(255,255,255,0.72)";
+    ctx.fillRect(x - tw - 8, y - th - 2, tw + 10, th + 6);
+    ctx.fillStyle = "rgba(37, 99, 235, 0.85)";
+    ctx.fillText(COPYRIGHT, x, y);
+    ctx.translate(W * 0.5, H * 0.42);
+    ctx.rotate(-Math.PI / 7);
+    ctx.font = '600 26px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(26, 35, 50, 0.07)";
+    ctx.fillText(COPYRIGHT, 0, 0);
+    ctx.restore();
+  }
+
+
+
+  const SKY_W = 300;
+  const GROUND_Y = H - 36;
+  const GRAPH_X = SKY_W + 14;
+  const GRAPH_W = W - GRAPH_X - 14;
+
+  const g = 9.81;
+  const rho = 1.2;
+  const C_body = 1.0;
+  const A_body = 0.7;
+  const A_chute = 28;
+
+  let m = 80, h0 = 2000, y = h0, v = 0, t = 0;
+  let running = false, paused = false, landed = false;
+  let last = performance.now();
+  let lastA = 0, lastFnet = 0;
+
+  const hist = [];
+  const TMAX = 45;
+
+  const massEl = document.getElementById("mass");
+  const h0El = document.getElementById("h0");
+  const massVal = document.getElementById("massVal");
+  const hVal = document.getElementById("hVal");
+  const chuteEl = document.getElementById("chute");
+  const showF = document.getElementById("showF");
+  const showNet = document.getElementById("showNet");
+  const showVt = document.getElementById("showVt");
+  const btnJump = document.getElementById("btnJump");
+  const btnPause = document.getElementById("btnPause");
+
+  function A() { return chuteEl.checked ? A_chute : A_body; }
+  function vtNow() {
+    return Math.sqrt((2 * m * g) / (rho * C_body * A()));
+  }
+  function drag(speed) {
+    return 0.5 * rho * C_body * A() * speed * speed;
+  }
+
+  function syncLabels() {
+    m = parseFloat(massEl.value);
+    h0 = parseFloat(h0El.value);
+    massVal.textContent = m + " kg";
+    hVal.textContent = h0 + " m";
+  }
+  massEl.addEventListener("input", syncLabels);
+  h0El.addEventListener("input", syncLabels);
+  syncLabels();
+
+  function reset(start) {
+    syncLabels();
+    y = h0; v = 0; t = 0;
+    hist.length = 0;
+    lastA = 0; lastFnet = m * g;
+    landed = false;
+    running = !!start;
+    paused = false;
+    btnPause.textContent = "Pause";
+  }
+
+  btnJump.addEventListener("click", () => reset(true));
+  btnPause.addEventListener("click", () => {
+    if (!running && !landed) return;
+    paused = !paused;
+    btnPause.textContent = paused ? "Resume" : "Pause";
+  });
+
+  function worldToSkyY(heightM) {
+    const maxH = Math.max(h0, 500);
+    const topPad = 48, bot = GROUND_Y - 8;
+    const frac = Math.max(0, Math.min(1, heightM / maxH));
+    return bot - frac * (bot - topPad);
+  }
+
+  function drawSky() {
+    const grd = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+    grd.addColorStop(0, "#4aa3d9");
+    grd.addColorStop(0.55, "#b8dff2");
+    grd.addColorStop(1, "#dcecc8");
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, SKY_W, H);
+
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    [[40, 70], [170, 110], [95, 170]].forEach(([cx, cy]) => {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 36, 14, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 22, cy + 4, 28, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.fillStyle = "#5d8a4a";
+    ctx.fillRect(0, GROUND_Y, SKY_W, H - GROUND_Y);
+    ctx.fillStyle = "#4a7338";
+    for (let i = 0; i < SKY_W; i += 14) ctx.fillRect(i, GROUND_Y, 8, 4);
+
+    ctx.strokeStyle = "rgba(0,0,0,0.25)";
+    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    ctx.font = "10px system-ui";
+    ctx.textAlign = "left";
+    const maxH = Math.max(h0, 500);
+    [0, 0.25, 0.5, 0.75, 1].forEach((f) => {
+      const hm = maxH * f;
+      const sy = worldToSkyY(hm);
+      ctx.beginPath();
+      ctx.moveTo(SKY_W - 28, sy);
+      ctx.lineTo(SKY_W - 8, sy);
+      ctx.stroke();
+      ctx.fillText(Math.round(hm) + " m", 6, sy + 3);
+    });
+  }
+
+  function drawSkydiver(sy) {
+    const sx = SKY_W / 2 - 10;
+    const chute = chuteEl.checked;
+
+    if (chute) {
+      ctx.fillStyle = "#ef5350";
+      ctx.strokeStyle = "#b71c1c";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(sx - 42, sy - 28);
+      ctx.quadraticCurveTo(sx, sy - 58, sx + 42, sy - 28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = "#455a64";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(sx - 30, sy - 30); ctx.lineTo(sx - 6, sy - 4);
+      ctx.moveTo(sx + 30, sy - 30); ctx.lineTo(sx + 6, sy - 4);
+      ctx.moveTo(sx, sy - 48); ctx.lineTo(sx, sy - 4);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "#37474f";
+    ctx.beginPath();
+    ctx.arc(sx, sy - 10, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(sx - 6, sy - 4, 12, 18);
+    ctx.strokeStyle = "#37474f";
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    if (!chute) {
+      ctx.moveTo(sx - 6, sy); ctx.lineTo(sx - 18, sy + 8);
+      ctx.moveTo(sx + 6, sy); ctx.lineTo(sx + 18, sy + 8);
+      ctx.moveTo(sx - 3, sy + 14); ctx.lineTo(sx - 10, sy + 28);
+      ctx.moveTo(sx + 3, sy + 14); ctx.lineTo(sx + 10, sy + 28);
+    } else {
+      ctx.moveTo(sx - 6, sy); ctx.lineTo(sx - 12, sy + 10);
+      ctx.moveTo(sx + 6, sy); ctx.lineTo(sx + 12, sy + 10);
+      ctx.moveTo(sx - 3, sy + 14); ctx.lineTo(sx - 5, sy + 26);
+      ctx.moveTo(sx + 3, sy + 14); ctx.lineTo(sx + 5, sy + 26);
+    }
+    ctx.stroke();
+
+    const weight = m * g;
+    const Fd = drag(v);
+    const Fnet = weight - Fd;
+    const a = Fnet / m;
+    lastFnet = Fnet;
+    lastA = a;
+
+    // mg / Fd arrows
+    if (showF.checked && (running || paused) && !landed) {
+      const wLen = Math.min(85, 18 + weight * 0.04);
+      const dLen = Math.min(85, 8 + Fd * 0.04);
+      arrow(sx + 32, sy, 0, 1, wLen, "#c62828", "mg");
+      if (v > 0.3) arrow(sx - 32, sy, 0, -1, Math.max(10, dLen), "#1565c0", "F_d");
+    }
+
+    // F_net and a arrows (same direction; separate colours)
+    if (showNet.checked && (running || paused) && !landed) {
+      const nLen = Math.min(80, 6 + Math.abs(Fnet) * 0.05);
+      const aLen = Math.min(80, 6 + Math.abs(a) * 5);
+      const nDir = Fnet >= 0 ? 1 : -1; // +ve down
+      const aDir = a >= 0 ? 1 : -1;
+      if (Math.abs(Fnet) > 2) {
+        arrow(sx + 58, sy, 0, nDir, Math.max(12, nLen), "#e65100", "F_net");
+      } else {
+        // near zero: small tick / zero mark
+        ctx.fillStyle = "#e65100";
+        ctx.font = "bold 11px system-ui";
+        ctx.textAlign = "left";
+        ctx.fillText("F_net≈0", sx + 48, sy + 4);
+      }
+      if (Math.abs(a) > 0.05) {
+        arrow(sx - 58, sy, 0, aDir, Math.max(12, aLen), "#2e7d32", "a");
+      } else {
+        ctx.fillStyle = "#2e7d32";
+        ctx.font = "bold 11px system-ui";
+        ctx.textAlign = "right";
+        ctx.fillText("a≈0", sx - 48, sy + 4);
+      }
+    }
+  }
+
+  function arrow(x, y, dx, dy, len, color, label) {
+    const x2 = x + dx * len;
+    const y2 = y + dy * len;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - dx * 8 - dy * 5, y2 - dy * 8 + dx * 5);
+    ctx.lineTo(x2 - dx * 8 + dy * 5, y2 - dy * 8 - dx * 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.font = "bold 11px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText(label, x + (dx === 0 ? (x > SKY_W / 2 ? 18 : -18) : 0), y + dy * (len + 14));
+  }
+
+  function drawGraphs() {
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(SKY_W, 0, W - SKY_W, H);
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.beginPath();
+    ctx.moveTo(SKY_W, 0);
+    ctx.lineTo(SKY_W, H);
+    ctx.stroke();
+
+    // 2×2 grid of graphs
+    const pad = 8;
+    const top = 28;
+    const usableH = H - top - 16;
+    const usableW = GRAPH_W;
+    const cellW = (usableW - pad) / 2;
+    const cellH = (usableH - pad) / 2;
+
+    const cells = [
+      { x: GRAPH_X, y: top, label: "v (m/s)" },
+      { x: GRAPH_X + cellW + pad, y: top, label: "a (m/s²)" },
+      { x: GRAPH_X, y: top + cellH + pad, label: "F_net (N)" },
+      { x: GRAPH_X + cellW + pad, y: top + cellH + pad, label: "F (N)" }
+    ];
+
+    const vmax = Math.max(50, vtNow() * 1.2, ...hist.map(p => p.v), 10);
+    const amax = Math.max(g * 1.1, ...hist.map(p => Math.abs(p.a)), 2);
+    const Fmax = Math.max(m * g * 1.25, ...hist.map(p => Math.abs(p.Fnet)), ...hist.map(p => p.Fd), 100);
+
+    // v–t
+    plotCell(cells[0], (p) => p.v, vmax, "#0f172a", false, () => {
+      if (!showVt.checked) return;
+      const vty = cells[0].y + 16 + (cellH - 28) - (vtNow() / vmax) * (cellH - 28);
+      dashH(cells[0].x + 6, cells[0].x + cellW - 6, vty, "#6a1b9a");
+      ctx.fillStyle = "#6a1b9a";
+      ctx.font = "10px system-ui";
+      ctx.textAlign = "right";
+      ctx.fillText("v_t", cells[0].x + cellW - 8, vty - 3);
+    });
+
+    // a–t (can go negative after chute)
+    plotCellSigned(cells[1], (p) => p.a, amax, "#2e7d32");
+
+    // F_net–t
+    plotCellSigned(cells[2], (p) => p.Fnet, Fmax, "#e65100");
+
+    // mg + Fd
+    drawAxes(cells[3].x, cells[3].y, cellW, cellH, "F (N)", "t");
+    const box = cells[3];
+    const gy0 = box.y + 16;
+    const gh = cellH - 28;
+    const wy = gy0 + gh - (m * g / Fmax) * gh;
+    dashH(box.x + 6, box.x + cellW - 6, wy, "#c62828");
+    ctx.fillStyle = "#c62828";
+    ctx.font = "10px system-ui";
+    ctx.textAlign = "left";
+    ctx.fillText("mg", box.x + 8, wy - 3);
+    strokeSeries(box, (p) => p.Fd, Fmax, "#1565c0", false);
+    ctx.fillStyle = "#1565c0";
+    ctx.fillText("F_d", box.x + 8, gy0 + 10);
+  }
+
+  function dashH(x1, x2, y, color) {
+    ctx.strokeStyle = color;
+    ctx.setLineDash([4, 3]);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x1, y);
+    ctx.lineTo(x2, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawAxes(x, y, w, h, ylabel, xlabel) {
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = "#64748b";
+    ctx.font = "10px system-ui";
+    ctx.textAlign = "left";
+    ctx.fillText(ylabel, x + 5, y + 11);
+    ctx.textAlign = "right";
+    ctx.fillText(xlabel, x + w - 5, y + h - 5);
+  }
+
+  function cellW() { return (GRAPH_W - 8) / 2; }
+  function cellH() { return (H - 28 - 16 - 8) / 2; }
+
+  function strokeSeries(cell, getter, maxAbs, color, signed) {
+    const gy0 = cell.y + 16;
+    const gh = cellH() - 28;
+    const gw = cellW() - 12;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    let started = false;
+    hist.forEach((p) => {
+      const x = cell.x + 6 + (Math.min(p.t, TMAX) / TMAX) * gw;
+      let y;
+      if (signed) {
+        y = gy0 + gh / 2 - (getter(p) / maxAbs) * (gh / 2 - 2);
+      } else {
+        y = gy0 + gh - (getter(p) / maxAbs) * gh;
+      }
+      if (!started) { ctx.moveTo(x, y); started = true; }
+      else ctx.lineTo(x, y);
+    });
+    if (started) ctx.stroke();
+  }
+
+  function plotCell(cell, getter, maxAbs, color, signed, extra) {
+    const cw = cellW(), ch = cellH();
+    drawAxes(cell.x, cell.y, cw, ch, cell.label, "t");
+    strokeSeries(cell, getter, maxAbs, color, !!signed);
+    if (extra) extra();
+  }
+
+  function plotCellSigned(cell, getter, maxAbs, color) {
+    const cw = cellW(), ch = cellH();
+    drawAxes(cell.x, cell.y, cw, ch, cell.label, "t");
+    const gy0 = cell.y + 16;
+    const gh = ch - 28;
+    const zeroY = gy0 + gh / 2;
+    dashH(cell.x + 6, cell.x + cw - 6, zeroY, "#cbd5e1");
+    strokeSeries(cell, getter, maxAbs, color, true);
+  }
+
+  function step(dt) {
+    if (!running || paused || landed) return;
+    const weight = m * g;
+    const Fd = drag(v);
+    const Fnet = weight - Fd;
+    const a = Fnet / m;
+    v += a * dt;
+    if (v < 0) v = 0;
+    y -= v * dt;
+    t += dt;
+    lastA = a;
+    lastFnet = Fnet;
+
+    hist.push({ t, v, a, Fnet, Fd, A: A(), vt: vtNow() });
+    while (hist.length > 2 && hist[0].t < t - TMAX) hist.shift();
+
+    if (y <= 0) {
+      y = 0; v = 0;
+      landed = true;
+      running = false;
+    }
+
+    document.getElementById("hRead").textContent = y.toFixed(0) + " m";
+    document.getElementById("vRead").textContent = v.toFixed(1) + " m/s";
+    document.getElementById("fnRead").textContent = Fnet.toFixed(0) + " N";
+    document.getElementById("aRead").textContent = a.toFixed(2) + " m/s²";
+    document.getElementById("vtRead").textContent = vtNow().toFixed(1) + " m/s";
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    step(dt * 1.8);
+
+    ctx.clearRect(0, 0, W, H);
+    drawSky();
+    drawSkydiver(worldToSkyY(y));
+    drawGraphs();
+    drawWatermark();
+
+    if (!running && !landed) {
+      document.getElementById("hRead").textContent = h0 + " m";
+      document.getElementById("vRead").textContent = "0.0 m/s";
+      document.getElementById("fnRead").textContent = (m * g).toFixed(0) + " N";
+      document.getElementById("aRead").textContent = "—";
+      document.getElementById("vtRead").textContent = vtNow().toFixed(1) + " m/s";
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  reset(false);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
