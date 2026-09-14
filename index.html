@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Circuit Solver (Public) — PhyChem Studio</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; }
+
+  #pcs-solver {
+    --ink: #111; --muted: #5a6570; --line: #d0d7de; --accent: #1565c0;
+    --bg: #e8eaed; --panel: #fff; --ok: #2e7d32; --warn: #e65100;
+    box-sizing: border-box;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: var(--bg); color: var(--ink);
+    display: flex; flex-direction: column;
+    width: 100%;
+    max-width: 100%;
+    min-height: 720px;
+    height: 780px;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid #c5ccd4;
+    border-radius: 8px;
+    position: relative;
+    isolation: isolate;
+  }
+  #pcs-solver *, #pcs-solver *::before, #pcs-solver *::after { box-sizing: border-box; }
+  #pcs-solver header {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+    padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line);
+    flex: 0 0 auto;
+  }
+  #pcs-solver header h1 { font-size: 1.05rem; margin: 0; font-weight: 700; }
+  #pcs-solver header .sub { font-size: 0.78rem; color: var(--muted); }
+  #pcs-solver .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-left: auto; }
+  #pcs-solver .toolbar button, #pcs-solver .props button, #pcs-solver .props select, #pcs-solver .props input {
+    font: inherit; font-size: 0.82rem; padding: 6px 10px; border-radius: 6px;
+    border: 1px solid #c5ccd4; background: #fff; cursor: pointer;
+  }
+  #pcs-solver .toolbar button.primary, #pcs-solver .props button.primary {
+    background: var(--accent); color: #fff; border-color: #0d47a1; font-weight: 600;
+  }
+  #pcs-solver .toolbar .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+  #pcs-solver .pcs-main {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: minmax(150px, 190px) minmax(0, 1fr) minmax(180px, 230px);
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+  }
+  @media (max-width: 900px) {
+    #pcs-solver { height: auto; min-height: 900px; }
+    #pcs-solver .pcs-main {
+      grid-template-columns: 1fr;
+      grid-template-rows: 140px minmax(420px, 1fr) auto;
+    }
+  }
+  #pcs-solver .palette, #pcs-solver .props {
+    background: var(--panel); min-height: 0; display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  #pcs-solver .palette { border-right: 1px solid var(--line); }
+  #pcs-solver .props { border-left: 1px solid var(--line); padding: 10px; gap: 8px; overflow: auto; }
+  #pcs-solver .props h2 { margin: 0; font-size: 0.72rem; text-transform: uppercase; letter-spacing: .05em; color: #64748b; }
+  #pcs-solver .props .row { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; }
+  #pcs-solver .props input[type="number"], #pcs-solver .props input[type="text"] { width: 100%; cursor: text; }
+  #pcs-solver .props .status {
+    font-size: 0.78rem; padding: 8px; border-radius: 6px; background: #f1f5f9; line-height: 1.35;
+  }
+  #pcs-solver .props .status.ok { background: #e8f5e9; color: var(--ok); }
+  #pcs-solver .props .status.err { background: #fff3e0; color: var(--warn); }
+  #pcs-solver .props .readout {
+    font-family: ui-monospace, monospace; font-size: 0.78rem;
+    background: #0f172a; color: #e2e8f0; padding: 8px; border-radius: 6px;
+    white-space: pre-wrap; min-height: 4.5em;
+  }
+  #pcs-solver .filters { padding: 8px; display: flex; gap: 4px; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+  #pcs-solver .filters button {
+    flex: 1; font-size: 0.72rem; padding: 5px 4px; border-radius: 5px;
+    border: 1px solid #c5ccd4; background: #f5f7f9; cursor: pointer;
+  }
+  #pcs-solver .filters button.active { background: #e3f2fd; border-color: var(--accent); color: #0d47a1; font-weight: 600; }
+  #pcs-solver .list { overflow: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0; }
+  #pcs-solver .pal-item {
+    display: grid; grid-template-columns: 48px 1fr; gap: 6px; align-items: center;
+    padding: 5px; border: 1px solid var(--line); border-radius: 6px;
+    background: #fafbfc; cursor: grab; user-select: none;
+  }
+  #pcs-solver .pal-item:hover { border-color: #90caf9; }
+  #pcs-solver .pal-item canvas { width: 48px; height: 34px; background: #fff; border-radius: 3px; }
+  #pcs-solver .pal-item .name { font-size: 0.74rem; line-height: 1.15; }
+  #pcs-solver .pal-item .tag { font-size: 0.62rem; color: var(--muted); }
+  #pcs-solver .workspace {
+    position: relative; overflow: auto; background: #cfd8dc;
+    display: flex; justify-content: center; align-items: flex-start; padding: 14px;
+    min-width: 0; min-height: 0;
+  }
+  #pcs-solver #sheet { display: block; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.15); touch-action: none; max-width: none; }
+  #pcs-solver .hintbar {
+    padding: 6px 12px; font-size: 0.74rem; color: var(--muted);
+    background: var(--panel); border-top: 1px solid var(--line); flex: 0 0 auto;
+  }
+  #pcs-solver .modal-bg {
+    display: none; position: absolute; inset: 0; background: rgba(0,0,0,.35);
+    align-items: center; justify-content: center; z-index: 20;
+  }
+  #pcs-solver .modal-bg.show { display: flex; }
+  #pcs-solver .modal {
+    background: #fff; border-radius: 10px; padding: 16px; width: min(360px, 92%);
+    box-shadow: 0 8px 28px rgba(0,0,0,.2);
+  }
+  #pcs-solver .modal h3 { margin: 0 0 10px; font-size: 1rem; }
+  #pcs-solver .modal input { width: 100%; font: inherit; padding: 8px; border: 1px solid #c5ccd4; border-radius: 6px; }
+  #pcs-solver .modal .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+
+</style>
+</head>
+<body>
+<!-- Public embed fork — scoped #pcs-solver for Squarespace. Canvas watermark © PhyChem Studio. -->
+<div id="pcs-solver">
+<!-- Public embed fork of circuit-solver.html — canvas watermark © PhyChem Studio. Do not overwrite the private draft. -->
+<header>
+  <div>
+    <h1>Circuit Solver</h1>
+    <div class="sub">Public embed · DC v1 · © PhyChem Studio · UK symbols</div>
+  </div>
+  <div class="toolbar">
+    <button type="button" id="btnWire">Wire mode</button>
+    <button type="button" id="btnSelect" class="primary">Select / move</button>
+    <span class="sep"></span>
+    <button type="button" id="btnLabel" disabled>Label…</button>
+    <button type="button" id="btnRotate" disabled>Rotate 90°</button>
+    <button type="button" id="btnDelete" disabled>Delete</button>
+    <span class="sep"></span>
+    <button type="button" id="btnSolve" class="primary">Solve</button>
+    <button type="button" id="btnUndo" disabled title="Ctrl/Cmd+Z">Undo</button>
+    <button type="button" id="btnClear">Clear</button>
+    <button type="button" id="btnExport">Export PNG</button>
+  </div>
+</header>
+<div class="pcs-main">
+  <aside class="palette">
+    <div class="filters">
+      <button type="button" data-filter="both" class="active">Both</button>
+      <button type="button" data-filter="g3">G3</button>
+      <button type="button" data-filter="h2">H2</button>
+    </div>
+    <div class="list" id="palList"></div>
+  </aside>
+  <div class="workspace">
+    <canvas id="sheet" width="920" height="640" aria-label="Circuit canvas"></canvas>
+  </div>
+  <aside class="props">
+    <h2>Selected</h2>
+    <div id="selEmpty" class="status">Select a component to edit its value.</div>
+    <div id="selPanel" style="display:none; flex-direction:column; gap:8px;">
+      <div class="row"><strong id="selName">—</strong></div>
+      <div class="row" id="valRow">
+        <label id="valLabel" for="valInput">Value</label>
+        <input type="number" id="valInput" step="any" />
+      </div>
+      <div class="row" id="switchRow" style="display:none;">
+        <label><input type="checkbox" id="switchClosed" /> Switch closed</label>
+      </div>
+      <div class="row" id="diodeRow" style="display:none;">
+        <label for="vfInput">Diode V<sub>f</sub> (V)</label>
+        <input type="number" id="vfInput" step="0.1" value="0.7" />
+        <span style="font-size:0.72rem;color:#64748b;">Ideal ON ≈ V<sub>f</sub>; OFF = open. Rotate to flip anode→cathode.</span>
+      </div>
+      <div class="row" id="potRow" style="display:none;">
+        <label for="potInput">Wiper position (0–1)</label>
+        <input type="number" id="potInput" min="0" max="1" step="0.05" value="0.5" />
+      </div>
+    </div>
+    <h2>Analysis</h2>
+    <div id="solveStatus" class="status">Build a DC circuit, then Solve (or edit a value — auto-solves).</div>
+    <div class="readout" id="solveOut">—</div>
+    <p style="font-size:0.72rem;color:#64748b;margin:0;line-height:1.35;">
+      Capacitor: open in DC steady state. A.C. supply: not solved in v1. Meters show live readings when solved.
+    </p>
+  </aside>
+</div>
+<p class="hintbar" id="hint">Drag components (snap to grid). Wire mode: click a terminal, click grid waypoints for the path, click the end terminal. Backspace removes last waypoint · Esc cancels.</p>
+
+<div class="modal-bg" id="labelModal">
+  <div class="modal">
+    <h3>Component label</h3>
+    <input type="text" id="labelInput" maxlength="40" placeholder="e.g. R1, 12 V" />
+    <div class="actions">
+      <button type="button" id="labelCancel">Cancel</button>
+      <button type="button" class="primary" id="labelOk">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const DEFS = [
+    { id: "cell", name: "Cell", levels: ["both","g3","h2"], kind: "vsrc", defVal: 1.5, unit: "V" },
+    { id: "battery", name: "Battery", levels: ["both","g3","h2"], kind: "vsrc", defVal: 9, unit: "V" },
+    { id: "dc_supply", name: "D.C. supply", levels: ["both","g3","h2"], kind: "vsrc", defVal: 12, unit: "V" },
+    { id: "ac_supply", name: "A.C. supply", levels: ["both","g3","h2"], kind: "ac", defVal: 12, unit: "V" },
+    { id: "switch", name: "Switch", levels: ["both","g3","h2"], kind: "switch", defVal: 0, unit: "" },
+    { id: "lamp", name: "Lamp", levels: ["both","g3","h2"], kind: "res", defVal: 48, unit: "Ω" },
+    { id: "fixed_resistor", name: "Fixed resistor", levels: ["both","g3","h2"], kind: "res", defVal: 100, unit: "Ω" },
+    { id: "variable_resistor", name: "Variable resistor (rheostat)", levels: ["both","g3","h2"], kind: "res", defVal: 500, unit: "Ω" },
+    { id: "ammeter", name: "Ammeter", levels: ["both","g3","h2"], kind: "ammeter", defVal: 0, unit: "" },
+    { id: "voltmeter", name: "Voltmeter", levels: ["both","g3","h2"], kind: "voltmeter", defVal: 0, unit: "" },
+    { id: "ldr", name: "LDR", levels: ["both","g3","h2"], kind: "res", defVal: 1000, unit: "Ω" },
+    { id: "thermistor_ntc", name: "Thermistor (NTC)", levels: ["both","g3","h2"], kind: "res", defVal: 1000, unit: "Ω" },
+    { id: "potentiometer", name: "Potentiometer", levels: ["g3"], kind: "pot", defVal: 1000, unit: "Ω" },
+    { id: "fuse", name: "Fuse", levels: ["g3"], kind: "fuse", defVal: 0, unit: "" },
+    { id: "bell", name: "Bell", levels: ["g3"], kind: "res", defVal: 200, unit: "Ω" },
+    { id: "led", name: "LED", levels: ["g3"], kind: "diode", defVal: 0.7, unit: "V" },
+    { id: "diode", name: "Diode", levels: ["h2"], kind: "diode", defVal: 0.7, unit: "V" },
+    { id: "capacitor", name: "Capacitor", levels: ["h2"], kind: "cap", defVal: 100, unit: "µF" }
+  ];
+
+  const canvas = document.getElementById("sheet");
+  const GRID = 20;
+  const ctx = canvas.getContext("2d");
+  const palList = document.getElementById("palList");
+
+  let filter = "both", mode = "select";
+  let components = [], wires = [];
+
+  const history = [];
+  const HISTORY_MAX = 80;
+  function snapshot() {
+    return JSON.stringify({
+      components,
+      wires,
+      uidSeq,
+      selectedUid
+    });
+  }
+  function pushHistory() {
+    history.push(snapshot());
+    if (history.length > HISTORY_MAX) history.shift();
+    const bu = document.getElementById("btnUndo");
+    if (bu) bu.disabled = history.length === 0;
+  }
+  function undo() {
+    if (!history.length) return;
+    const prev = JSON.parse(history.pop());
+    components = prev.components;
+    wires = prev.wires;
+    uidSeq = prev.uidSeq;
+    wireDraft = null;
+    wireFrom = null;
+    drag = null;
+    select(prev.selectedUid || null);
+    const bu = document.getElementById("btnUndo");
+    if (bu) bu.disabled = history.length === 0;
+    redraw();
+    if (typeof scheduleSolve === "function") scheduleSolve();
+  }
+
+  let selectedUid = null, wireFrom = null, wireDraft = null, wireHover = null, drag = null, hoverTerm = null;
+  let labelTarget = null, uidSeq = 1;
+  let solution = null; // { ok, message, nodeV, branchI, meterText }
+
+  function uid() { return "c" + (uidSeq++); }
+  function defOf(type) { return DEFS.find(d => d.id === type); }
+
+  function localTerminals(type) {
+    if (type === "potentiometer") return [{ x: -36, y: 0 }, { x: 36, y: 0 }, { x: 0, y: 28 }];
+    return [{ x: -40, y: 0 }, { x: 40, y: 0 }];
+  }
+  function rotPt(x, y, rot) {
+    const r = ((rot % 360) + 360) % 360;
+    if (r === 90) return { x: -y, y: x };
+    if (r === 180) return { x: -x, y: -y };
+    if (r === 270) return { x: y, y: -x };
+    return { x, y };
+  }
+  function worldTerminals(c) {
+    return localTerminals(c.type).map((t, ti) => {
+      const p = rotPt(t.x, t.y, c.rot);
+      return { ti, x: c.x + p.x, y: c.y + p.y };
+    });
+  }
+
+  function drawLightArrow(g, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;
+    g.lineWidth = Math.max(g.lineWidth, 3.4);
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2 - ux * 10, y2 - uy * 10); g.stroke();
+    g.beginPath();
+    g.moveTo(x2, y2);
+    g.lineTo(x2 - ux * 14 - uy * 9, y2 - uy * 14 + ux * 9);
+    g.lineTo(x2 - ux * 14 + uy * 9, y2 - uy * 14 - ux * 9);
+    g.closePath(); g.fill();
+  }
+
+  function drawSymbol(g, type, c, selected) {
+    g.save();
+    g.strokeStyle = selected ? "#1565c0" : "#111";
+    g.fillStyle = selected ? "#1565c0" : "#111";
+    g.lineWidth = selected ? 2.2 : 1.7;
+    g.lineCap = "round"; g.lineJoin = "round";
+    g.font = "12px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
+    const lead = (x1,y1,x2,y2) => { g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); };
+
+    switch (type) {
+      case "cell":
+        lead(-40,0,-6,0); lead(6,0,40,0);
+        g.lineWidth = 3.5; g.beginPath(); g.moveTo(-4,-14); g.lineTo(-4,14); g.stroke();
+        g.lineWidth = 1.7; g.beginPath(); g.moveTo(4,-8); g.lineTo(4,8); g.stroke();
+        g.font = "10px system-ui"; g.fillText("+", -4, -20);
+        // left terminal = +, right = − for solver (ti0 +, ti1 −) — wait cell long line is + on left
+        break;
+      case "battery":
+        lead(-40,0,-14,0); lead(14,0,40,0);
+        g.lineWidth = 3.5;
+        g.beginPath(); g.moveTo(-10,-14); g.lineTo(-10,14); g.stroke();
+        g.beginPath(); g.moveTo(2,-14); g.lineTo(2,14); g.stroke();
+        g.lineWidth = 1.7;
+        g.beginPath(); g.moveTo(-4,-8); g.lineTo(-4,8); g.stroke();
+        g.beginPath(); g.moveTo(8,-8); g.lineTo(8,8); g.stroke();
+        g.font = "10px system-ui"; g.fillText("+", -10, -20);
+        break;
+      case "dc_supply":
+        lead(-40,0,-18,0); lead(18,0,40,0);
+        g.beginPath(); g.arc(0,0,16,0,Math.PI*2); g.stroke();
+        g.font = "11px system-ui"; g.fillText("+", -6, 1); g.fillText("−", 7, 1);
+        break;
+      case "ac_supply":
+        lead(-40,0,-18,0); lead(18,0,40,0);
+        g.beginPath(); g.arc(0,0,16,0,Math.PI*2); g.stroke();
+        g.beginPath(); g.moveTo(-10,0); g.bezierCurveTo(-5,-10,-2,-10,0,0); g.bezierCurveTo(2,10,5,10,10,0); g.stroke();
+        break;
+      case "switch": {
+        lead(-40,0,-12,0); lead(12,0,40,0);
+        g.beginPath(); g.arc(-12,0,3,0,Math.PI*2); g.fill();
+        g.beginPath(); g.arc(12,0,3,0,Math.PI*2); g.fill();
+        const closed = c && c.closed;
+        g.beginPath();
+        if (closed) { g.moveTo(-12,0); g.lineTo(12,0); }
+        else { g.moveTo(-12,0); g.lineTo(10,-12); }
+        g.stroke();
+        break;
+      }
+      case "lamp":
+        lead(-40,0,-16,0); lead(16,0,40,0);
+        g.beginPath(); g.arc(0,0,14,0,Math.PI*2); g.stroke();
+        g.beginPath(); g.moveTo(-8,-8); g.lineTo(8,8); g.moveTo(8,-8); g.lineTo(-8,8); g.stroke();
+        break;
+      case "fixed_resistor":
+        lead(-40,0,-22,0); lead(22,0,40,0); g.strokeRect(-22,-11,44,22); break;
+      case "variable_resistor":
+        lead(-40,0,-22,0); lead(22,0,40,0); g.strokeRect(-22,-11,44,22);
+        g.lineWidth = selected ? 3.6 : 3.2;
+        g.beginPath(); g.moveTo(-28,20); g.lineTo(20,-18); g.stroke();
+        g.beginPath(); g.moveTo(28,-22); g.lineTo(12,-18); g.lineTo(18,-4); g.closePath(); g.fill();
+        break;
+      case "potentiometer":
+        lead(-36,0,-22,0); lead(22,0,36,0); g.strokeRect(-22,-11,44,22);
+        g.beginPath(); g.moveTo(0,10); g.lineTo(0,28); g.stroke();
+        g.beginPath(); g.moveTo(-8,18); g.lineTo(0,10); g.lineTo(8,18); g.stroke();
+        break;
+      case "fuse":
+        lead(-40,0,-22,0); lead(22,0,40,0); g.strokeRect(-22,-11,44,22);
+        g.beginPath(); g.moveTo(-14,0); g.lineTo(14,0); g.stroke(); break;
+      case "ammeter": case "voltmeter":
+        lead(-40,0,-16,0); lead(16,0,40,0);
+        g.beginPath(); g.arc(0,0,14,0,Math.PI*2); g.stroke();
+        g.font = "bold 14px system-ui";
+        g.fillText(type === "ammeter" ? "A" : "V", 0, 1);
+        break;
+      case "ldr":
+        lead(-40,0,-20,0); lead(20,0,40,0);
+        g.lineWidth = selected ? 2.6 : 2.2;
+        g.beginPath(); g.arc(0,0,20,0,Math.PI*2); g.stroke();
+        g.strokeRect(-14,-8,28,16);
+        g.lineWidth = 3;
+        drawLightArrow(g,-34,-40,-16,-22); drawLightArrow(g,-18,-44,0,-24);
+        break;
+      case "thermistor_ntc":
+        lead(-40,0,-22,0); lead(22,0,40,0); g.strokeRect(-22,-11,44,22);
+        g.lineWidth = selected ? 3.0 : 2.6;
+        g.beginPath(); g.moveTo(-28,16); g.lineTo(-18,16); g.stroke();
+        g.beginPath(); g.moveTo(-18,16); g.lineTo(20,-14); g.stroke();
+        break;
+      case "bell":
+        lead(-40,0,-16,0); lead(16,0,40,0);
+        g.beginPath(); g.arc(0,-2,12,Math.PI,0); g.stroke();
+        g.strokeRect(-14,-2,28,10);
+        g.beginPath(); g.moveTo(0,8); g.lineTo(0,14); g.stroke();
+        break;
+      case "led":
+        lead(-40,0,-12,0); lead(12,0,40,0);
+        g.beginPath(); g.moveTo(-10,-12); g.lineTo(-10,12); g.lineTo(10,0); g.closePath(); g.stroke();
+        g.lineWidth = selected ? 3.0 : 2.6;
+        g.beginPath(); g.moveTo(12,-12); g.lineTo(12,12); g.stroke();
+        g.lineWidth = 3;
+        drawLightArrow(g,4,-16,26,-38); drawLightArrow(g,14,-10,36,-32);
+        break;
+      case "diode":
+        lead(-40,0,-12,0); lead(12,0,40,0);
+        g.beginPath(); g.moveTo(-10,-12); g.lineTo(-10,12); g.lineTo(10,0); g.closePath(); g.stroke();
+        g.beginPath(); g.moveTo(12,-12); g.lineTo(12,12); g.stroke();
+        break;
+      case "capacitor":
+        lead(-40,0,-6,0); lead(6,0,40,0);
+        g.beginPath(); g.moveTo(-5,-14); g.lineTo(-5,14); g.stroke();
+        g.beginPath(); g.moveTo(5,-14); g.lineTo(5,14); g.stroke();
+        break;
+      default:
+        g.strokeRect(-20,-12,40,24); g.fillText("?",0,0);
+    }
+    g.restore();
+  }
+
+  function formatVal(c) {
+    const d = defOf(c.type);
+    if (!d) return "";
+    if (d.kind === "switch") return c.closed ? "closed" : "open";
+    if (d.kind === "cap") return "open (DC)";
+    if (d.kind === "ammeter" || d.kind === "voltmeter" || d.kind === "fuse") return "";
+    if (d.kind === "ac") return "AC (n/a)";
+    if (d.unit) return (c.value ?? d.defVal) + " " + d.unit;
+    return "";
+  }
+
+  function drawComponent(c, showTerms) {
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate((c.rot * Math.PI) / 180);
+    drawSymbol(ctx, c.type, c, c.uid === selectedUid);
+    ctx.restore();
+
+    const lines = [];
+    if (c.label) lines.push(c.label);
+    const fv = formatVal(c);
+    if (fv) lines.push(fv);
+    if (solution && solution.ok && solution.compText[c.uid]) lines.push(solution.compText[c.uid]);
+
+    if (lines.length) {
+      const off = rotPt(0, 30, c.rot);
+      ctx.fillStyle = c.uid === selectedUid ? "#0d47a1" : "#333";
+      ctx.font = "11px system-ui";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      lines.forEach((ln, i) => ctx.fillText(ln, c.x + off.x, c.y + off.y + i * 13));
+    }
+
+    if (showTerms) {
+      worldTerminals(c).forEach(t => {
+        const hot = hoverTerm && hoverTerm.uid === c.uid && hoverTerm.ti === t.ti;
+        const from = wireFrom && wireFrom.uid === c.uid && wireFrom.ti === t.ti;
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, hot || from ? 6 : 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = from ? "#e65100" : (hot ? "#1976d2" : "#42a5f5");
+        ctx.fill();
+        ctx.strokeStyle = "#0d47a1"; ctx.lineWidth = 1; ctx.stroke();
+      });
+    }
+  }
+
+  function wirePolyline(w) {
+    const ca = components.find(c => c.uid === w.a.uid);
+    const cb = components.find(c => c.uid === w.b.uid);
+    if (!ca || !cb) return null;
+    const ta = worldTerminals(ca).find(t => t.ti === w.a.ti);
+    const tb = worldTerminals(cb).find(t => t.ti === w.b.ti);
+    if (!ta || !tb) return null;
+    const mid = (w.points || []).map(p => [p.x, p.y]);
+    return [[ta.x, ta.y], ...mid, [tb.x, tb.y]];
+  }
+  function drawWire(w, preview) {
+    const pts = wirePolyline(w);
+    if (!pts || pts.length < 2) return;
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.strokeStyle = preview ? "#fb8c00" : "#111";
+    ctx.lineWidth = 2; ctx.stroke();
+    if (preview) {
+      ctx.fillStyle = "#fb8c00";
+      (w.points || []).forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI*2); ctx.fill(); });
+    }
+  }
+
+
+  const COPYRIGHT = "© PhyChem Studio · phychemstudio.com";
+
+  function drawWatermark() {
+    const pad = 10;
+    ctx.save();
+    // Corner credit (always readable)
+    ctx.font = "600 12px \"Segoe UI\", system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "bottom";
+    const tw = ctx.measureText(COPYRIGHT).width;
+    const th = 16;
+    const x = canvas.width - pad;
+    const y = canvas.height - pad;
+    ctx.fillStyle = "rgba(255,255,255,0.72)";
+    ctx.fillRect(x - tw - 8, y - th - 2, tw + 10, th + 6);
+    ctx.fillStyle = "rgba(21, 101, 192, 0.85)";
+    ctx.fillText(COPYRIGHT, x, y);
+    // Soft diagonal mark (harder to crop out of screenshots)
+    ctx.translate(canvas.width * 0.5, canvas.height * 0.55);
+    ctx.rotate(-Math.PI / 7);
+    ctx.font = "600 28px \"Segoe UI\", system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(15, 23, 42, 0.07)";
+    ctx.fillText(COPYRIGHT, 0, 0);
+    ctx.restore();
+  }
+
+  function redraw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = "#f0f0f0"; ctx.lineWidth = 1;
+    for (let x = 0; x < canvas.width; x += GRID) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,canvas.height); ctx.stroke(); }
+    for (let y = 0; y < canvas.height; y += GRID) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(canvas.width,y); ctx.stroke(); }
+    wires.forEach(w => drawWire(w, false));
+    if (wireDraft) {
+      const ca = components.find(c => c.uid === wireDraft.a.uid);
+      if (ca) {
+        const ta = worldTerminals(ca).find(t => t.ti === wireDraft.a.ti);
+        const pts = [[ta.x, ta.y], ...wireDraft.points.map(p => [p.x, p.y])];
+        if (hoverTerm) {
+          const cb = components.find(c => c.uid === hoverTerm.uid);
+          const tb = worldTerminals(cb).find(t => t.ti === hoverTerm.ti);
+          if (tb) pts.push([tb.x, tb.y]);
+        } else if (wireDraft.cursor) {
+          pts.push([wireDraft.cursor.x, wireDraft.cursor.y]);
+        }
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.strokeStyle = "#fb8c00"; ctx.lineWidth = 2; ctx.setLineDash([6,4]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = "#fb8c00";
+        wireDraft.points.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI*2); ctx.fill(); });
+      }
+    }
+    const showTerms = mode === "wire" || !!wireFrom || !!wireDraft;
+    components.forEach(c => drawComponent(c, showTerms || c.uid === selectedUid));
+    drawWatermark();
+  }
+
+  // ---------- Solver (MNA + diode iteration) ----------
+  class UF {
+    constructor() { this.p = new Map(); }
+    add(a) { if (!this.p.has(a)) this.p.set(a, a); }
+    find(a) {
+      this.add(a);
+      let x = a;
+      while (this.p.get(x) !== x) x = this.p.get(x);
+      let y = a;
+      while (y !== x) { const n = this.p.get(y); this.p.set(y, x); y = n; }
+      return x;
+    }
+    union(a, b) { this.p.set(this.find(a), this.find(b)); }
+  }
+
+  function termKey(uid, ti) { return uid + ":" + ti; }
+
+  // Voltage source polarity: terminal 0 = positive, terminal 1 = negative (matches + drawn on left / ti0)
+  function solveCircuit() {
+    const status = document.getElementById("solveStatus");
+    const out = document.getElementById("solveOut");
+
+    if (!components.length) {
+      solution = { ok: false, message: "Empty canvas.", compText: {} };
+      status.className = "status"; status.textContent = solution.message;
+      out.textContent = "—"; redraw(); return;
+    }
+
+    if (components.some(c => defOf(c.type).kind === "ac")) {
+      solution = { ok: false, message: "A.C. supply present — DC solver v1 skips AC.", compText: {} };
+      status.className = "status err"; status.textContent = solution.message;
+      out.textContent = "Remove A.C. supply or ignore for DC analysis.";
+      redraw(); return;
+    }
+
+    // Diode states: 1 = ON, 0 = OFF. Start all ON optimistic then iterate.
+    const diodes = components.filter(c => defOf(c.type).kind === "diode");
+    let diodeState = Object.fromEntries(diodes.map(d => [d.uid, 1]));
+
+    let last = null;
+    for (let iter = 0; iter < 12; iter++) {
+      last = solveOnce(diodeState);
+      if (!last.ok) break;
+      let changed = false;
+      for (const d of diodes) {
+        const vf = d.value ?? 0.7;
+        const i = last.branchI[d.uid] ?? 0;
+        const vdrop = last.vDrop[d.uid] ?? 0; // anode - cathode
+        let next;
+        if (diodeState[d.uid]) {
+          // ON: must have i >= -eps
+          next = i >= -1e-9 ? 1 : 0;
+        } else {
+          // OFF: must have vdrop <= vf + eps
+          next = vdrop > vf + 1e-6 ? 1 : 0;
+        }
+        if (next !== diodeState[d.uid]) { diodeState[d.uid] = next; changed = true; }
+      }
+      if (!changed) break;
+    }
+
+    solution = last;
+    if (solution.ok) {
+      status.className = "status ok";
+      status.textContent = "Solved (DC steady state). Capacitors open; diodes iterated.";
+      out.textContent = solution.summary;
+    } else {
+      status.className = "status err";
+      status.textContent = solution.message;
+      out.textContent = solution.detail || "—";
+    }
+    redraw();
+    refreshSelPanel();
+  }
+
+  function solveOnce(diodeState) {
+    return finalizeWithAmmetersAsVsrc(diodeState);
+  }
+
+  function finalizeWithAmmetersAsVsrc(diodeState) {
+    const uf = new UF();
+    for (const c of components) worldTerminals(c).forEach(t => uf.add(termKey(c.uid, t.ti)));
+    for (const w of wires) uf.union(termKey(w.a.uid, w.a.ti), termKey(w.b.uid, w.b.ti));
+    for (const c of components) {
+      const k = defOf(c.type).kind;
+      if (k === "switch" && c.closed) uf.union(termKey(c.uid, 0), termKey(c.uid, 1));
+      if (k === "fuse") uf.union(termKey(c.uid, 0), termKey(c.uid, 1));
+      // ammeter NOT merged — 0V source instead
+    }
+
+    const roots = new Set();
+    for (const c of components) worldTerminals(c).forEach(t => roots.add(uf.find(termKey(c.uid, t.ti))));
+    const rootList = [...roots];
+
+    let gnd = rootList[0];
+    const vsrc0 = components.find(c => defOf(c.type).kind === "vsrc");
+    if (vsrc0) gnd = uf.find(termKey(vsrc0.uid, 1));
+
+    const nodeIndex = new Map();
+    let ni = 0;
+    for (const r of rootList) { if (r !== gnd) nodeIndex.set(r, ni++); }
+    const N = ni;
+
+    const vBranches = [];
+    for (const c of components) {
+      const k = defOf(c.type).kind;
+      if (k === "vsrc") vBranches.push({ uid: c.uid, E: c.value ?? defOf(c.type).defVal, np: termKey(c.uid, 0), nm: termKey(c.uid, 1), tag: "src" });
+      if (k === "diode" && diodeState[c.uid]) vBranches.push({ uid: c.uid, E: c.value ?? 0.7, np: termKey(c.uid, 0), nm: termKey(c.uid, 1), tag: "diode" });
+      if (k === "ammeter") vBranches.push({ uid: c.uid, E: 0, np: termKey(c.uid, 0), nm: termKey(c.uid, 1), tag: "ammeter" });
+    }
+
+    const M = N + vBranches.length;
+    if (M === 0) return { ok: false, message: "Nothing to solve.", compText: {} };
+
+    const G = Array.from({ length: M }, () => Array(M).fill(0));
+    const b = Array(M).fill(0);
+    function nIdx(term) {
+      const r = uf.find(term);
+      if (r === gnd) return -1;
+      return nodeIndex.get(r);
+    }
+    function stampRes(tA, tB, R) {
+      if (!(R > 0) || !isFinite(R)) return;
+      const g = 1 / R;
+      const i = nIdx(tA), j = nIdx(tB);
+      if (i >= 0) G[i][i] += g;
+      if (j >= 0) G[j][j] += g;
+      if (i >= 0 && j >= 0) { G[i][j] -= g; G[j][i] -= g; }
+    }
+
+    for (const c of components) {
+      const d = defOf(c.type);
+      if (d.kind === "res") stampRes(termKey(c.uid, 0), termKey(c.uid, 1), Math.max(c.value ?? d.defVal, 1e-9));
+      if (d.kind === "pot") {
+        const Rtot = Math.max(c.value ?? d.defVal, 1e-6);
+        const p = Math.min(1, Math.max(0, c.wiper ?? 0.5));
+        stampRes(termKey(c.uid, 0), termKey(c.uid, 2), Math.max(Rtot * Math.max(p, 0.001), 1e-9));
+        stampRes(termKey(c.uid, 2), termKey(c.uid, 1), Math.max(Rtot * Math.max(1 - p, 0.001), 1e-9));
+      }
+    }
+
+    vBranches.forEach((br, k) => {
+      const p = N + k;
+      const ip = nIdx(br.np), im = nIdx(br.nm);
+      if (ip >= 0) { G[ip][p] += 1; G[p][ip] += 1; }
+      if (im >= 0) { G[im][p] -= 1; G[p][im] -= 1; }
+      b[p] = br.E;
+    });
+
+    const x = solveLinear(G, b);
+    if (!x) return { ok: false, message: "Singular circuit (open loop / disconnected source).", detail: "Ensure a closed path through the source when the switch is closed.", compText: {} };
+
+    const nodeV = { [gnd]: 0 };
+    for (const [r, idx] of nodeIndex) nodeV[r] = x[idx];
+    function Vterm(uid, ti) { return nodeV[uf.find(termKey(uid, ti))] ?? 0; }
+
+    const branchI = {}, vDrop = {}, compText = {};
+    const lines = [];
+
+    vBranches.forEach((br, k) => {
+      branchI[br.uid] = x[N + k];
+      vDrop[br.uid] = (nodeV[uf.find(br.np)] ?? 0) - (nodeV[uf.find(br.nm)] ?? 0);
+    });
+
+    for (const c of components) {
+      const d = defOf(c.type);
+      if (d.kind === "res") {
+        const R = Math.max(c.value ?? d.defVal, 1e-9);
+        const dv = Vterm(c.uid, 0) - Vterm(c.uid, 1);
+        branchI[c.uid] = dv / R;
+        vDrop[c.uid] = dv;
+        compText[c.uid] = fmtVI(dv, branchI[c.uid]);
+        lines.push(`${c.label || d.name}: V=${fmt(dv)} V, I=${fmt(branchI[c.uid])} A`);
+      }
+      if (d.kind === "vsrc") {
+        compText[c.uid] = `E=${fmt(c.value ?? d.defVal)} V, I=${fmt(branchI[c.uid] ?? 0)} A`;
+        lines.push(`${c.label || d.name}: ${compText[c.uid]}`);
+      }
+      if (d.kind === "ammeter") {
+        const I = branchI[c.uid] ?? 0;
+        compText[c.uid] = `${fmt(I)} A`;
+        lines.push(`${c.label || "Ammeter"}: ${fmt(I)} A`);
+      }
+      if (d.kind === "voltmeter") {
+        const dv = Vterm(c.uid, 0) - Vterm(c.uid, 1);
+        vDrop[c.uid] = dv;
+        branchI[c.uid] = 0;
+        compText[c.uid] = `${fmt(dv)} V`;
+        lines.push(`${c.label || "Voltmeter"}: ${fmt(dv)} V`);
+      }
+      if (d.kind === "diode") {
+        const on = !!diodeState[c.uid];
+        const dv = Vterm(c.uid, 0) - Vterm(c.uid, 1);
+        vDrop[c.uid] = dv;
+        const I = on ? (branchI[c.uid] ?? 0) : 0;
+        branchI[c.uid] = I;
+        compText[c.uid] = on ? `ON ${fmtVI(dv, I)}` : `OFF V=${fmt(dv)} V`;
+        lines.push(`${c.label || d.name}: ${compText[c.uid]}`);
+      }
+      if (d.kind === "cap") {
+        const dv = Vterm(c.uid, 0) - Vterm(c.uid, 1);
+        vDrop[c.uid] = dv;
+        branchI[c.uid] = 0;
+        compText[c.uid] = `open, V=${fmt(dv)} V`;
+        lines.push(`${c.label || "Capacitor"}: ${compText[c.uid]}`);
+      }
+      if (d.kind === "switch") {
+        compText[c.uid] = c.closed ? "closed" : "open";
+      }
+      if (d.kind === "pot") {
+        const v0 = Vterm(c.uid, 0), v1 = Vterm(c.uid, 1), vw = Vterm(c.uid, 2);
+        compText[c.uid] = `Vw=${fmt(vw)} V`;
+        lines.push(`${c.label || "Pot"}: V0=${fmt(v0)} V1=${fmt(v1)} Vw=${fmt(vw)}`);
+      }
+    }
+
+    return {
+      ok: true,
+      message: "OK",
+      summary: lines.join("\n") || "Solved.",
+      compText,
+      branchI,
+      vDrop,
+      diodeState
+    };
+  }
+
+  function fmt(x) {
+    if (!isFinite(x)) return "—";
+    const a = Math.abs(x);
+    if (a >= 100) return x.toFixed(1);
+    if (a >= 1) return x.toFixed(3);
+    if (a >= 0.001) return x.toFixed(4);
+    return x.toExponential(2);
+  }
+  function fmtVI(v, i) { return `V=${fmt(v)} V, I=${fmt(i)} A`; }
+
+  function solveLinear(A, b) {
+    const n = b.length;
+    const M = A.map((row, i) => row.slice().concat([b[i]]));
+    for (let col = 0; col < n; col++) {
+      let piv = col;
+      for (let r = col + 1; r < n; r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+      if (Math.abs(M[piv][col]) < 1e-12) return null;
+      [M[col], M[piv]] = [M[piv], M[col]];
+      const div = M[col][col];
+      for (let j = col; j <= n; j++) M[col][j] /= div;
+      for (let r = 0; r < n; r++) {
+        if (r === col) continue;
+        const f = M[r][col];
+        for (let j = col; j <= n; j++) M[r][j] -= f * M[col][j];
+      }
+    }
+    return M.map(row => row[n]);
+  }
+
+  // ---------- UI ----------
+  function snap(v) { return Math.round(v / GRID) * GRID; }
+  function snapPt(x, y) { return { x: snap(x), y: snap(y) }; }
+  function canvasPos(evt) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: (evt.clientX - rect.left) * (canvas.width / rect.width), y: (evt.clientY - rect.top) * (canvas.height / rect.height) };
+  }
+  function hitComponent(x, y) {
+    for (let i = components.length - 1; i >= 0; i--) {
+      const c = components[i];
+      const pts = [[-42,-22],[42,-22],[42,36],[-42,36]].map(([px,py]) => {
+        const r = rotPt(px, py, c.rot); return { x: c.x + r.x, y: c.y + r.y };
+      });
+      const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+      if (x >= Math.min(...xs) && x <= Math.max(...xs) && y >= Math.min(...ys) && y <= Math.max(...ys)) return c;
+    }
+    return null;
+  }
+  function hitTerminal(x, y, radius) {
+    const r = radius || 10;
+    for (const c of components) {
+      for (const t of worldTerminals(c)) {
+        if ((t.x - x) ** 2 + (t.y - y) ** 2 <= r * r) return { uid: c.uid, ti: t.ti };
+      }
+    }
+    return null;
+  }
+
+  function setMode(m) {
+    mode = m; wireFrom = null; wireDraft = null;
+    document.getElementById("btnWire").classList.toggle("primary", m === "wire");
+    document.getElementById("btnSelect").classList.toggle("primary", m === "select");
+    redraw();
+  }
+  function select(id) {
+    selectedUid = id;
+    const has = !!id;
+    document.getElementById("btnLabel").disabled = !has;
+    document.getElementById("btnRotate").disabled = !has;
+    document.getElementById("btnDelete").disabled = !has;
+    refreshSelPanel();
+    redraw();
+  }
+
+  function refreshSelPanel() {
+    const empty = document.getElementById("selEmpty");
+    const panel = document.getElementById("selPanel");
+    const c = components.find(x => x.uid === selectedUid);
+    if (!c) { empty.style.display = "block"; panel.style.display = "none"; return; }
+    empty.style.display = "none"; panel.style.display = "flex";
+    const d = defOf(c.type);
+    document.getElementById("selName").textContent = (c.label ? c.label + " · " : "") + d.name;
+    const valRow = document.getElementById("valRow");
+    const switchRow = document.getElementById("switchRow");
+    const diodeRow = document.getElementById("diodeRow");
+    const potRow = document.getElementById("potRow");
+    switchRow.style.display = d.kind === "switch" ? "block" : "none";
+    diodeRow.style.display = d.kind === "diode" ? "block" : "none";
+    potRow.style.display = d.kind === "pot" ? "block" : "none";
+
+    const showVal = ["vsrc","res","pot","diode","cap"].includes(d.kind);
+    valRow.style.display = showVal ? "flex" : "none";
+    if (showVal) {
+      document.getElementById("valLabel").textContent =
+        d.kind === "vsrc" ? "EMF (V)" :
+        d.kind === "diode" ? "V_f (V)" :
+        d.kind === "cap" ? "C (µF) — open in DC" :
+        "Resistance (Ω)";
+      document.getElementById("valInput").value = c.value ?? d.defVal;
+    }
+    if (d.kind === "switch") document.getElementById("switchClosed").checked = !!c.closed;
+    if (d.kind === "diode") document.getElementById("vfInput").value = c.value ?? 0.7;
+    if (d.kind === "pot") document.getElementById("potInput").value = c.wiper ?? 0.5;
+  }
+
+  function addComponent(type, x, y) {
+    pushHistory();
+    const d = defOf(type);
+    const c = {
+      uid: uid(), type, x: snap(x), y: snap(y), rot: 0, label: "",
+      value: d.defVal, closed: false, wiper: 0.5
+    };
+    components.push(c);
+    select(c.uid);
+    setMode("select");
+    scheduleSolve();
+  }
+
+  let solveTimer = null;
+  function scheduleSolve() {
+    clearTimeout(solveTimer);
+    solveTimer = setTimeout(solveCircuit, 120);
+  }
+
+  function renderPalette() {
+    palList.innerHTML = "";
+    DEFS.filter(d => {
+      if (filter === "g3") return d.levels.includes("both") || d.levels.includes("g3");
+      if (filter === "h2") return d.levels.includes("both") || d.levels.includes("h2");
+      return true;
+    }).forEach(d => {
+      const el = document.createElement("div");
+      el.className = "pal-item"; el.draggable = true; el.dataset.type = d.id;
+      const cv = document.createElement("canvas"); cv.width = 96; cv.height = 68;
+      const g = cv.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0,0,96,68);
+      g.translate(48, 34); g.scale(0.8, 0.8);
+      drawSymbol(g, d.id, { closed: false }, false);
+      const meta = document.createElement("div");
+      const tag = d.levels.includes("both") ? "H2+G3" : (d.levels.includes("g3") ? "G3" : "H2");
+      meta.innerHTML = `<div class="name">${d.name}</div><div class="tag">${tag}</div>`;
+      el.appendChild(cv); el.appendChild(meta);
+      el.addEventListener("dragstart", e => { e.dataTransfer.setData("text/plain", d.id); });
+      el.addEventListener("dblclick", () => addComponent(d.id, canvas.width/2, canvas.height/2));
+      palList.appendChild(el);
+    });
+  }
+
+  document.querySelectorAll(".filters button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".filters button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active"); filter = btn.dataset.filter; renderPalette();
+    });
+  });
+
+  canvas.addEventListener("dragover", e => { e.preventDefault(); });
+  canvas.addEventListener("drop", e => {
+    e.preventDefault();
+    const type = e.dataTransfer.getData("text/plain");
+    if (!defOf(type)) return;
+    const p = canvasPos(e); addComponent(type, p.x, p.y);
+  });
+
+  canvas.addEventListener("pointerdown", e => {
+    const p = canvasPos(e);
+    if (mode === "wire") {
+      const t = hitTerminal(p.x, p.y, 12);
+      if (t) {
+        if (!wireDraft) {
+          wireDraft = { a: { ...t }, points: [], cursor: null };
+          wireFrom = t;
+          redraw();
+        } else if (wireDraft.a.uid === t.uid && wireDraft.a.ti === t.ti) {
+          // click start again = cancel
+          wireDraft = null; wireFrom = null; redraw();
+        } else {
+          const dup = wires.some(w =>
+            (w.a.uid === wireDraft.a.uid && w.a.ti === wireDraft.a.ti && w.b.uid === t.uid && w.b.ti === t.ti) ||
+            (w.b.uid === wireDraft.a.uid && w.b.ti === wireDraft.a.ti && w.a.uid === t.uid && w.a.ti === t.ti));
+          if (!dup) {
+            pushHistory();
+            wires.push({ a: { ...wireDraft.a }, b: { ...t }, points: wireDraft.points.slice() });
+            if (typeof scheduleSolve === "function") scheduleSolve();
+          }
+          wireDraft = null; wireFrom = null; redraw();
+        }
+        return;
+      }
+      // empty canvas: add grid waypoint if drafting
+      if (wireDraft) {
+        const pt = snapPt(p.x, p.y);
+        const last = wireDraft.points[wireDraft.points.length - 1];
+        if (!last || last.x !== pt.x || last.y !== pt.y) wireDraft.points.push(pt);
+        redraw();
+      }
+      return;
+    }
+    const c = hitComponent(p.x, p.y);
+    if (c) {
+      select(c.uid);
+      pushHistory();
+      drag = { uid: c.uid, ox: p.x - c.x, oy: p.y - c.y };
+      canvas.setPointerCapture(e.pointerId);
+    } else select(null);
+  });
+  canvas.addEventListener("pointermove", e => {
+    const p = canvasPos(e);
+    hoverTerm = hitTerminal(p.x, p.y, 12);
+    if (drag && mode === "select") {
+      const c = components.find(x => x.uid === drag.uid);
+      if (c) { c.x = snap(p.x - drag.ox); c.y = snap(p.y - drag.oy); }
+    }
+    redraw();
+  });
+  canvas.addEventListener("pointerup", e => {
+    drag = null;
+    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+  });
+  canvas.addEventListener("dblclick", e => {
+    const p = canvasPos(e);
+    const c = hitComponent(p.x, p.y);
+    if (c) openLabel(c.uid);
+  });
+
+  document.addEventListener("keydown", e => {
+    if ((e.key === "z" || e.key === "Z") && (e.ctrlKey || e.metaKey) && document.activeElement.tagName !== "INPUT") {
+      e.preventDefault(); undo(); return;
+    }
+    if (e.key === "Escape") { wireFrom = null; wireDraft = null; redraw(); }
+    if ((e.key === "Backspace" || e.key === "Delete") && wireDraft && mode === "wire" && document.activeElement.tagName !== "INPUT") {
+      e.preventDefault();
+      wireDraft.points.pop();
+      redraw();
+      return;
+    }
+    if ((e.key === "Delete" || e.key === "Backspace") && selectedUid && document.activeElement.tagName !== "INPUT") {
+      e.preventDefault(); deleteSelected();
+    }
+    if (e.key === "r" && selectedUid && document.activeElement.tagName !== "INPUT") rotateSelected();
+    if (e.key === "w") setMode("wire");
+    if (e.key === "v") setMode("select");
+  });
+
+  function deleteSelected() {
+    if (!selectedUid) return;
+    pushHistory();
+    wires = wires.filter(w => w.a.uid !== selectedUid && w.b.uid !== selectedUid);
+    components = components.filter(c => c.uid !== selectedUid);
+    select(null); scheduleSolve();
+  }
+  function rotateSelected() {
+    const c = components.find(x => x.uid === selectedUid);
+    if (!c) return;
+    pushHistory();
+    c.rot = (c.rot + 90) % 360; scheduleSolve(); redraw();
+  }
+  function openLabel(id) {
+    labelTarget = id;
+    const c = components.find(x => x.uid === id);
+    document.getElementById("labelInput").value = c ? c.label : "";
+    document.getElementById("labelModal").classList.add("show");
+    document.getElementById("labelInput").focus();
+  }
+
+  document.getElementById("labelOk").addEventListener("click", () => {
+    const c = components.find(x => x.uid === labelTarget);
+    if (c) { pushHistory(); c.label = document.getElementById("labelInput").value.trim(); }
+    document.getElementById("labelModal").classList.remove("show");
+    redraw(); refreshSelPanel();
+  });
+  document.getElementById("labelCancel").addEventListener("click", () => {
+    document.getElementById("labelModal").classList.remove("show");
+  });
+
+  document.getElementById("valInput").addEventListener("change", () => {
+    const c = components.find(x => x.uid === selectedUid); if (!c) return;
+    pushHistory(); c.value = parseFloat(document.getElementById("valInput").value);
+    scheduleSolve(); redraw();
+  });
+  document.getElementById("vfInput").addEventListener("change", () => {
+    const c = components.find(x => x.uid === selectedUid); if (!c) return;
+    pushHistory(); c.value = parseFloat(document.getElementById("vfInput").value);
+    scheduleSolve(); redraw();
+  });
+  document.getElementById("switchClosed").addEventListener("change", () => {
+    const c = components.find(x => x.uid === selectedUid); if (!c) return;
+    pushHistory(); c.closed = document.getElementById("switchClosed").checked;
+    scheduleSolve(); redraw();
+  });
+  document.getElementById("potInput").addEventListener("change", () => {
+    const c = components.find(x => x.uid === selectedUid); if (!c) return;
+    pushHistory(); c.wiper = parseFloat(document.getElementById("potInput").value);
+    scheduleSolve(); redraw();
+  });
+
+  document.getElementById("btnUndo").addEventListener("click", undo);
+  document.getElementById("btnWire").addEventListener("click", () => setMode("wire"));
+  document.getElementById("btnSelect").addEventListener("click", () => setMode("select"));
+  document.getElementById("btnLabel").addEventListener("click", () => selectedUid && openLabel(selectedUid));
+  document.getElementById("btnRotate").addEventListener("click", rotateSelected);
+  document.getElementById("btnDelete").addEventListener("click", deleteSelected);
+  document.getElementById("btnSolve").addEventListener("click", solveCircuit);
+  document.getElementById("btnClear").addEventListener("click", () => {
+    if (components.length && !confirm("Clear canvas?")) return;
+    pushHistory(); components = []; wires = []; solution = null; select(null); wireDraft = null; wireFrom = null; redraw();
+    document.getElementById("solveOut").textContent = "—";
+    document.getElementById("solveStatus").className = "status";
+    document.getElementById("solveStatus").textContent = "Cleared.";
+  });
+  document.getElementById("btnExport").addEventListener("click", () => {
+    const prev = selectedUid; selectedUid = null; mode = "select"; wireFrom = null; hoverTerm = null;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = "#fff"; ctx.fillRect(0,0,canvas.width,canvas.height);
+    wires.forEach(w => drawWire(w, false));
+    if (wireDraft) {
+      const ca = components.find(c => c.uid === wireDraft.a.uid);
+      if (ca) {
+        const ta = worldTerminals(ca).find(t => t.ti === wireDraft.a.ti);
+        const pts = [[ta.x, ta.y], ...wireDraft.points.map(p => [p.x, p.y])];
+        if (hoverTerm) {
+          const cb = components.find(c => c.uid === hoverTerm.uid);
+          const tb = worldTerminals(cb).find(t => t.ti === hoverTerm.ti);
+          if (tb) pts.push([tb.x, tb.y]);
+        } else if (wireDraft.cursor) {
+          pts.push([wireDraft.cursor.x, wireDraft.cursor.y]);
+        }
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.strokeStyle = "#fb8c00"; ctx.lineWidth = 2; ctx.setLineDash([6,4]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = "#fb8c00";
+        wireDraft.points.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI*2); ctx.fill(); });
+      }
+    }
+    components.forEach(c => drawComponent(c, false));
+    drawWatermark();
+    const a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png"); a.download = "circuit-solver-public.png"; a.click();
+    selectedUid = prev; redraw();
+  });
+
+  // Remove dead code path: first solveOnce body that called finalize wrongly — solveCircuit uses finalizeWithAmmetersAsVsrc via solveOnce
+  // Fix solveOnce to only call finalizeWithAmmetersAsVsrc
+  renderPalette();
+  setMode("select");
+  redraw();
+})();
+</script>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  const DEFS = [
+    { id: "cell", name: "Cell", levels: ["both","g3","h2"], kind: "vsrc", defVal: 1.5, unit: "V" },
+    { id: "battery", name: "Battery", levels: ["both","g3","h2"], kind: "vsrc", defVal: 9, unit: "V" },
+    { id: "dc_supply", name: "D.C. supply", levels: ["both","g3","h2"], kind: "vsrc", defVal: 12, unit: "V" },
+    { id: "ac_supply", name: "A.C. supply", levels: ["both","g3","h2"], kind: "ac", defVal: 12, unit: "V" },
+    { id: "switch", name: "Switch", levels: ["both","g3","h2"], kind: "switch", defVal: 0, unit: "" },
+    { id: "lamp", name: "Lamp", levels: ["both","g3","h2"], kind: "res", defVal: 48, unit: "Ω" },
+    { id: "fixed_resistor", name: "Fixed resistor", levels: ["both","g3","h2"], kind: "res", defVal: 100, unit: "Ω" },
+    { id: "variable_resistor", name: "Variable resistor (rheostat)", levels: ["both","g3","h2"], kind: "res", defVal: 500, unit: "Ω" },
+    { id: "ammeter", name: "Ammeter", levels: ["both","g3","h2"], kind: "ammeter", defVal: 0, unit: "" },
+    { id: "voltmeter", name: "Voltmeter", levels: ["both","g3","h2"], kind: "voltmeter", defVal: 0, unit: "" },
+    { id: "ldr", name: "LDR", levels: ["both","g3","h2"], kind: "res", defVal: 1000, unit: "Ω" },
+    { id: "thermistor_ntc", name: "Thermistor (NTC)", levels: ["both","g3","h2"], kind: "res", defVal: 1000, unit: "Ω" },
+    { id: "potentiometer", name: "Potentiometer", levels: ["g3"], kind: "pot", defVal: 1000, unit: "Ω" },
+    { id: "fuse", name: "Fuse", levels: ["g3"], kind: "fuse", defVal: 0, unit: "" },
+    { id: "bell", name: "Bell", levels: ["g3"], kind: "res", defVal: 200, unit: "Ω" },
+    { id: "led", name: "LED", levels: ["g3"], kind: "diode", defVal: 0.7, unit: "V" },
+    { id: "diode", name: "Diode", levels: ["h2"], kind: "diode", defVal: 0.7, unit: "V" },
+    { id: "capacitor", name: "Capacitor", levels: ["h2"], kind: "cap", defVal: 100, unit: "µF" }
+  ];
+
+  const canvas = document.getElementById("sheet");
+  const GRID = 20;
+  const ctx = canvas.getContext("2d");
+  const palList = document.getElementById("palList");
+
+  let filter = "both", mode = "select";
+  let components = [], wires = [];
+
+  const history = [];
+  const HISTORY_MAX = 80;
+  function snapshot() {
+    return JSON.stringify({
+      components,
+      wires,
+      uidSeq,
+      selectedUid
+    });
+  }
+  function pushHistory() {
+    history.push(snapshot());
+    if (history.length > HISTORY_MAX) history.shift();
+    const bu = document.getElementById("btnUndo");
+    if (bu) bu.disabled = history.length === 0;
+  }
+  function undo() {
+    if (!history.length) return;
+    const prev = JSON.parse(history.pop());
+    components = prev.components;
+    wires = prev.wires;
+    uidSeq = prev.uidSeq;
+    wireDraft = null;
+    wireFrom = null;
+    drag = null;
+    select(prev.selectedUid || null);
+    const bu = document.getElementById("btnUndo");
+    if (bu) bu.disabled = history.length === 0;
+    redraw();
+    if (typeof scheduleSolve === "function") scheduleSolve();
+  }
+
+  let selectedUid = null, wireFrom = null, wireDraft = null, wireHover = null, drag = null, hoverTerm = null;
+  let labelTarget = null, uidSeq = 1;
+  let solution = null; // { ok, message, nodeV, branchI, meterText }
+
+  function uid() { return "c" + (uidSeq++); }
+  function defOf(type) { return DEFS.find(d => d.id === type); }
+
+  function localTerminals(type) {
+    if (type === "potentiometer") return [{ x: -36, y: 0 }, { x: 36, y: 0 }, { x: 0, y: 28 }];
+    return [{ x: -40, y: 0 }, { x: 40, y: 0 }];
+  }
+  function rotPt(x, y, rot) {
+    const r = ((rot % 360) + 360) % 360;
+    if (r === 90) return { x: -y, y: x };
+    if (r === 180) return { x: -x, y: -y };
+    if (r === 270) return { x: y, y: -x };
+    return { x, y };
+  }
+  function worldTerminals(c) {
+    return localTerminals(c.type).map((t, ti) => {
+      const p = rotPt(t.x, t.y, c.rot);
+      return { ti, x: c.x + p.x, y: c.y + p.y };
+    });
+  }
+
+  function drawLightArrow(g, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;
+    g.lineWidth = Math.max(g.lineWidth, 3.4);
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2 - ux * 10, y2 - uy * 10); g.stroke();
+    g.beginPath();
+    g.moveTo(x2, y2);
+    g.lineTo(x2 - ux * 14 - uy * 9, y2 - uy * 14 + ux * 9);
+    g.lineTo(x2 - ux * 14 + uy * 9, y2 - uy * 14 - ux * 9);
+    g.closePath(); g.fill();
+  }
+
+  function drawSymbol(g, type, c, selected) {
+    g.save();
+    g.strokeStyle = selected ? "#1565c0" : "#111";
+    g.fillStyle = selected ? "#1565c0" : "#111";
+    g.lineWidth = selected ? 2.2 : 1.7;
+    g.lineCap = "round"; g.lineJoin = "round";
+    g.font = "12px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
+    const lead = (x1,y1,x2,y2) => { g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); };
+
+    switch (type) {
+      case "cell":
+        lead(-40,0,-6,0); lead(6,0,40,0);
+        g.lineWidth = 3.5; g.beginPath(); g.moveTo(-4,-14); g.lineTo(-4,14); g.stroke();
+        g.lineWidth = 1.7; g.beginPath(); g.moveTo(4,-8); g.lineTo(4,8); g.stroke();
+        g.font = "10px system-ui"; g.fillText("+", -4, -20);
+        // left terminal = +, right = − for solver (ti0 +, ti1 −) — wait cell long line is + on left
+        break;
+      case "battery":
+        lead(-40,0,-14,0); lead(14,0,40,0);
+        g.lineWidth = 3.5;
+        g.beginPath(); g.moveTo(-10,-14); g.lineTo(-10,14); g.stroke();
+        g.beginPath(); g.moveTo(2,-14); g.lineTo(2,14); g.stroke();
+        g.lineWidth = 1.7;
+        g.beginPath(); g.moveTo(-4,-8); g.lineTo(-4,8); g.stroke();
+        g.beginPath(); g.moveTo(8,-8); g.lineTo(8,8); g.stroke();
+        g.font = "10px system-ui"; g.fillText("+", -10, -20);
+        break;
+      case "dc_supply":
+        lead(-40,0,-18,0); lead(18,0,40,0);
+        g.beginPath(); g.arc(0,0,16,0,Math.PI*2); g.stroke();
+        g.font = "11px system-ui"; g.fillText("+", -6, 1); g.fillText("−", 7, 1);
+        break;
+      case "ac_supply":
+        lead(-40,0,-18,0); lead(18,0,40,0);
+        g.beginPath(); g.arc(0,0,16,0,Math.PI*2); g.stroke();
+        g.beginPath(); g.moveTo(-10,0); g.bezierCurveTo(-5,-10,-2,-10,0,0); g.bezierCurveTo(2,10,5,10,10,0); g.stroke();
+        break;
+      case "switch": {
+        lead(-40,0,-12,0); lead(12,0,40,0);
+        g.beginPath(); g.arc(-12,0,3,0,Math.PI*2); g.fill();
+        g.beginPath(); g.arc(12,0,3,0,Math.PI*2); g.fill();
+        const closed = c && c.closed;
+        g.beginPath();
+        if (closed) { g.moveTo(-12,0); g.lineTo(12,0); }
+        else { g.moveTo(-12,0); g.lineTo(10,-12); }
+        g.stroke();
+        break;
+      }
+      case "lamp":
+        lead(-40,0,-16,0); lead(16,0,40,0);
+        g.beginPath(); g.arc(0,0,14,0,Math.PI*2); g.stroke();
+        g.beginPath(); g.moveTo(-8,-8); g.lineTo(8,8); g.moveTo(8,-8); g.lineTo(-8,8); g.stroke();
+        break;
+      case "fixed_resistor":
+        lead(-40,0,-22,0); lead(22,0,40,0); g.strokeRect(-22,-11,44,22); break;
+      case "variable_resistor":
+        lead(-40,0,-22,0); lead(22,0,40,0); g.strokeRect(-22,-11,44,22);
+        g.lineWidth = selected ? 3.6 : 3.2;
+        g.beginPath(); g.moveTo(-28,20); g.lineTo(20,-18); g.stroke();
+        g.beginPath(); g.moveTo(28,-22); g.lineTo(12,-18); g.lineTo(18,-4); g.closePath(); g.fill();
+        break;
+      case "potentiometer":
+        lead(-36,0,-22,0); lead(22,0,36,0); g.strokeRect(-22,-11,44,22);
+        g.beginPath(); g.moveTo(0,10); g.lineTo(0,28); g.stroke();
+        g.beginPath(); g.moveTo(-8,18); g.lineTo(0,10); g.lineTo(8,18); g.stroke();
+        break;
+      case "fuse":
+        lead(-40,0,-22,0); lead(22,0,40,0); g.strokeRect(-22,-11,44,22);
+        g.beginPath(); g.moveTo(-14,0); g.lineTo(14,0); g.stroke(); break;
+      case "ammeter": case "voltmeter":
+        lead(-40,0,-16,0); lead(16,0,40,0);
+        g.beginPath(); g.arc(0,0,14,0,Math.PI*2); g.stroke();
+        g.font = "bold 14px system-ui";
+        g.fillText(type === "ammeter" ? "A" : "V", 0, 1);
+        break;
+      case "ldr":
+        lead(-40,0,-20,0); lead(20,0,40,0);
+        g.lineWidth = selected ? 2.6 : 2.2;
+        g.beginPath(); g.arc(0,0,20,0,Math.PI*2); g.stroke();
+        g.strokeRect(-14,-8,28,16);
+        g.lineWidth = 3;
+        drawLightArrow(g,-34,-40,-16,-22); drawLightArrow(g,-18,-44,0,-24);
+        break;
+      case "thermistor_ntc":
+        lead(-40,0,-22,0); lead(22,0,40,0); g.strokeRect(-22,-11,44,22);
+        g.lineWidth = selected ? 3.0 : 2.6;
+        g.beginPath(); g.moveTo(-28,16); g.lineTo(-18,16); g.stroke();
+        g.beginPath(); g.moveTo(-18,16); g.lineTo(20,-14); g.stroke();
+        break;
+      case "bell":
+        lead(-40,0,-16,0); lead(16,0,40,0);
+        g.beginPath(); g.arc(0,-2,12,Math.PI,0); g.stroke();
+        g.strokeRect(-14,-2,28,10);
+        g.beginPath(); g.moveTo(0,8); g.lineTo(0,14); g.stroke();
+        break;
+      case "led":
+        lead(-40,0,-12,0); lead(12,0,40,0);
+        g.beginPath(); g.moveTo(-10,-12); g.lineTo(-10,12); g.lineTo(10,0); g.closePath(); g.stroke();
+        g.lineWidth = selected ? 3.0 : 2.6;
+        g.beginPath(); g.moveTo(12,-12); g.lineTo(12,12); g.stroke();
+        g.lineWidth = 3;
+        drawLightArrow(g,4,-16,26,-38); drawLightArrow(g,14,-10,36,-32);
+        break;
+      case "diode":
+        lead(-40,0,-12,0); lead(12,0,40,0);
+        g.beginPath(); g.moveTo(-10,-12); g.lineTo(-10,12); g.lineTo(10,0); g.closePath(); g.stroke();
+        g.beginPath(); g.moveTo(12,-12); g.lineTo(12,12); g.stroke();
+        break;
+      case "capacitor":
+        lead(-40,0,-6,0); lead(6,0,40,0);
+        g.beginPath(); g.moveTo(-5,-14); g.lineTo(-5,14); g.stroke();
+        g.beginPath(); g.moveTo(5,-14); g.lineTo(5,14); g.stroke();
+        break;
+      default:
+        g.strokeRect(-20,-12,40,24); g.fillText("?",0,0);
+    }
+    g.restore();
+  }
+
+  function formatVal(c) {
+    const d = defOf(c.type);
+    if (!d) return "";
+    if (d.kind === "switch") return c.closed ? "closed" : "open";
+    if (d.kind === "cap") return "open (DC)";
+    if (d.kind === "ammeter" || d.kind === "voltmeter" || d.kind === "fuse") return "";
+    if (d.kind === "ac") return "AC (n/a)";
+    if (d.unit) return (c.value ?? d.defVal) + " " + d.unit;
+    return "";
+  }
+
+  function drawComponent(c, showTerms) {
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate((c.rot * Math.PI) / 180);
+    drawSymbol(ctx, c.type, c, c.uid === selectedUid);
+    ctx.restore();
+
+    const lines = [];
+    if (c.label) lines.push(c.label);
+    const fv = formatVal(c);
+    if (fv) lines.push(fv);
+    if (solution && solution.ok && solution.compText[c.uid]) lines.push(solution.compText[c.uid]);
+
+    if (lines.length) {
+      const off = rotPt(0, 30, c.rot);
+      ctx.fillStyle = c.uid === selectedUid ? "#0d47a1" : "#333";
+      ctx.font = "11px system-ui";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      lines.forEach((ln, i) => ctx.fillText(ln, c.x + off.x, c.y + off.y + i * 13));
+    }
+
+    if (showTerms) {
+      worldTerminals(c).forEach(t => {
+        const hot = hoverTerm && hoverTerm.uid === c.uid && hoverTerm.ti === t.ti;
+        const from = wireFrom && wireFrom.uid === c.uid && wireFrom.ti === t.ti;
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, hot || from ? 6 : 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = from ? "#e65100" : (hot ? "#1976d2" : "#42a5f5");
+        ctx.fill();
+        ctx.strokeStyle = "#0d47a1"; ctx.lineWidth = 1; ctx.stroke();
+      });
+    }
+  }
+
+  function wirePolyline(w) {
+    const ca = components.find(c => c.uid === w.a.uid);
+    const cb = components.find(c => c.uid === w.b.uid);
+    if (!ca || !cb) return null;
+    const ta = worldTerminals(ca).find(t => t.ti === w.a.ti);
+    const tb = worldTerminals(cb).find(t => t.ti === w.b.ti);
+    if (!ta || !tb) return null;
+    const mid = (w.points || []).map(p => [p.x, p.y]);
+    return [[ta.x, ta.y], ...mid, [tb.x, tb.y]];
+  }
+  function drawWire(w, preview) {
+    const pts = wirePolyline(w);
+    if (!pts || pts.length < 2) return;
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.strokeStyle = preview ? "#fb8c00" : "#111";
+    ctx.lineWidth = 2; ctx.stroke();
+    if (preview) {
+      ctx.fillStyle = "#fb8c00";
+      (w.points || []).forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI*2); ctx.fill(); });
+    }
+  }
+
+
+  const COPYRIGHT = "© PhyChem Studio · phychemstudio.com";
+
+  function drawWatermark() {
+    const pad = 10;
+    ctx.save();
+    // Corner credit (always readable)
+    ctx.font = "600 12px \"Segoe UI\", system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "bottom";
+    const tw = ctx.measureText(COPYRIGHT).width;
+    const th = 16;
+    const x = canvas.width - pad;
+    const y = canvas.height - pad;
+    ctx.fillStyle = "rgba(255,255,255,0.72)";
+    ctx.fillRect(x - tw - 8, y - th - 2, tw + 10, th + 6);
+    ctx.fillStyle = "rgba(21, 101, 192, 0.85)";
+    ctx.fillText(COPYRIGHT, x, y);
+    // Soft diagonal mark (harder to crop out of screenshots)
+    ctx.translate(canvas.width * 0.5, canvas.height * 0.55);
+    ctx.rotate(-Math.PI / 7);
+    ctx.font = "600 28px \"Segoe UI\", system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(15, 23, 42, 0.07)";
+    ctx.fillText(COPYRIGHT, 0, 0);
+    ctx.restore();
+  }
+
+  function redraw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = "#f0f0f0"; ctx.lineWidth = 1;
+    for (let x = 0; x < canvas.width; x += GRID) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,canvas.height); ctx.stroke(); }
+    for (let y = 0; y < canvas.height; y += GRID) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(canvas.width,y); ctx.stroke(); }
+    wires.forEach(w => drawWire(w, false));
+    if (wireDraft) {
+      const ca = components.find(c => c.uid === wireDraft.a.uid);
+      if (ca) {
+        const ta = worldTerminals(ca).find(t => t.ti === wireDraft.a.ti);
+        const pts = [[ta.x, ta.y], ...wireDraft.points.map(p => [p.x, p.y])];
+        if (hoverTerm) {
+          const cb = components.find(c => c.uid === hoverTerm.uid);
+          const tb = worldTerminals(cb).find(t => t.ti === hoverTerm.ti);
+          if (tb) pts.push([tb.x, tb.y]);
+        } else if (wireDraft.cursor) {
+          pts.push([wireDraft.cursor.x, wireDraft.cursor.y]);
+        }
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.strokeStyle = "#fb8c00"; ctx.lineWidth = 2; ctx.setLineDash([6,4]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = "#fb8c00";
+        wireDraft.points.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI*2); ctx.fill(); });
+      }
+    }
+    const showTerms = mode === "wire" || !!wireFrom || !!wireDraft;
+    components.forEach(c => drawComponent(c, showTerms || c.uid === selectedUid));
+    drawWatermark();
+  }
+
+  // ---------- Solver (MNA + diode iteration) ----------
+  class UF {
+    constructor() { this.p = new Map(); }
+    add(a) { if (!this.p.has(a)) this.p.set(a, a); }
+    find(a) {
+      this.add(a);
+      let x = a;
+      while (this.p.get(x) !== x) x = this.p.get(x);
+      let y = a;
+      while (y !== x) { const n = this.p.get(y); this.p.set(y, x); y = n; }
+      return x;
+    }
+    union(a, b) { this.p.set(this.find(a), this.find(b)); }
+  }
+
+  function termKey(uid, ti) { return uid + ":" + ti; }
+
+  // Voltage source polarity: terminal 0 = positive, terminal 1 = negative (matches + drawn on left / ti0)
+  function solveCircuit() {
+    const status = document.getElementById("solveStatus");
+    const out = document.getElementById("solveOut");
+
+    if (!components.length) {
+      solution = { ok: false, message: "Empty canvas.", compText: {} };
+      status.className = "status"; status.textContent = solution.message;
+      out.textContent = "—"; redraw(); return;
+    }
+
+    if (components.some(c => defOf(c.type).kind === "ac")) {
+      solution = { ok: false, message: "A.C. supply present — DC solver v1 skips AC.", compText: {} };
+      status.className = "status err"; status.textContent = solution.message;
+      out.textContent = "Remove A.C. supply or ignore for DC analysis.";
+      redraw(); return;
+    }
+
+    // Diode states: 1 = ON, 0 = OFF. Start all ON optimistic then iterate.
+    const diodes = components.filter(c => defOf(c.type).kind === "diode");
+    let diodeState = Object.fromEntries(diodes.map(d => [d.uid, 1]));
+
+    let last = null;
+    for (let iter = 0; iter < 12; iter++) {
+      last = solveOnce(diodeState);
+      if (!last.ok) break;
+      let changed = false;
+      for (const d of diodes) {
+        const vf = d.value ?? 0.7;
+        const i = last.branchI[d.uid] ?? 0;
+        const vdrop = last.vDrop[d.uid] ?? 0; // anode - cathode
+        let next;
+        if (diodeState[d.uid]) {
+          // ON: must have i >= -eps
+          next = i >= -1e-9 ? 1 : 0;
+        } else {
+          // OFF: must have vdrop <= vf + eps
+          next = vdrop > vf + 1e-6 ? 1 : 0;
+        }
+        if (next !== diodeState[d.uid]) { diodeState[d.uid] = next; changed = true; }
+      }
+      if (!changed) break;
+    }
+
+    solution = last;
+    if (solution.ok) {
+      status.className = "status ok";
+      status.textContent = "Solved (DC steady state). Capacitors open; diodes iterated.";
+      out.textContent = solution.summary;
+    } else {
+      status.className = "status err";
+      status.textContent = solution.message;
+      out.textContent = solution.detail || "—";
+    }
+    redraw();
+    refreshSelPanel();
+  }
+
+  function solveOnce(diodeState) {
+    return finalizeWithAmmetersAsVsrc(diodeState);
+  }
+
+  function finalizeWithAmmetersAsVsrc(diodeState) {
+    const uf = new UF();
+    for (const c of components) worldTerminals(c).forEach(t => uf.add(termKey(c.uid, t.ti)));
+    for (const w of wires) uf.union(termKey(w.a.uid, w.a.ti), termKey(w.b.uid, w.b.ti));
+    for (const c of components) {
+      const k = defOf(c.type).kind;
+      if (k === "switch" && c.closed) uf.union(termKey(c.uid, 0), termKey(c.uid, 1));
+      if (k === "fuse") uf.union(termKey(c.uid, 0), termKey(c.uid, 1));
+      // ammeter NOT merged — 0V source instead
+    }
+
+    const roots = new Set();
+    for (const c of components) worldTerminals(c).forEach(t => roots.add(uf.find(termKey(c.uid, t.ti))));
+    const rootList = [...roots];
+
+    let gnd = rootList[0];
+    const vsrc0 = components.find(c => defOf(c.type).kind === "vsrc");
+    if (vsrc0) gnd = uf.find(termKey(vsrc0.uid, 1));
+
+    const nodeIndex = new Map();
+    let ni = 0;
+    for (const r of rootList) { if (r !== gnd) nodeIndex.set(r, ni++); }
+    const N = ni;
+
+    const vBranches = [];
+    for (const c of components) {
+      const k = defOf(c.type).kind;
+      if (k === "vsrc") vBranches.push({ uid: c.uid, E: c.value ?? defOf(c.type).defVal, np: termKey(c.uid, 0), nm: termKey(c.uid, 1), tag: "src" });
+      if (k === "diode" && diodeState[c.uid]) vBranches.push({ uid: c.uid, E: c.value ?? 0.7, np: termKey(c.uid, 0), nm: termKey(c.uid, 1), tag: "diode" });
+      if (k === "ammeter") vBranches.push({ uid: c.uid, E: 0, np: termKey(c.uid, 0), nm: termKey(c.uid, 1), tag: "ammeter" });
+    }
+
+    const M = N + vBranches.length;
+    if (M === 0) return { ok: false, message: "Nothing to solve.", compText: {} };
+
+    const G = Array.from({ length: M }, () => Array(M).fill(0));
+    const b = Array(M).fill(0);
+    function nIdx(term) {
+      const r = uf.find(term);
+      if (r === gnd) return -1;
+      return nodeIndex.get(r);
+    }
+    function stampRes(tA, tB, R) {
+      if (!(R > 0) || !isFinite(R)) return;
+      const g = 1 / R;
+      const i = nIdx(tA), j = nIdx(tB);
+      if (i >= 0) G[i][i] += g;
+      if (j >= 0) G[j][j] += g;
+      if (i >= 0 && j >= 0) { G[i][j] -= g; G[j][i] -= g; }
+    }
+
+    for (const c of components) {
+      const d = defOf(c.type);
+      if (d.kind === "res") stampRes(termKey(c.uid, 0), termKey(c.uid, 1), Math.max(c.value ?? d.defVal, 1e-9));
+      if (d.kind === "pot") {
+        const Rtot = Math.max(c.value ?? d.defVal, 1e-6);
+        const p = Math.min(1, Math.max(0, c.wiper ?? 0.5));
+        stampRes(termKey(c.uid, 0), termKey(c.uid, 2), Math.max(Rtot * Math.max(p, 0.001), 1e-9));
+        stampRes(termKey(c.uid, 2), termKey(c.uid, 1), Math.max(Rtot * Math.max(1 - p, 0.001), 1e-9));
+      }
+    }
+
+    vBranches.forEach((br, k) => {
+      const p = N + k;
+      const ip = nIdx(br.np), im = nIdx(br.nm);
+      if (ip >= 0) { G[ip][p] += 1; G[p][ip] += 1; }
+      if (im >= 0) { G[im][p] -= 1; G[p][im] -= 1; }
+      b[p] = br.E;
+    });
+
+    const x = solveLinear(G, b);
+    if (!x) return { ok: false, message: "Singular circuit (open loop / disconnected source).", detail: "Ensure a closed path through the source when the switch is closed.", compText: {} };
+
+    const nodeV = { [gnd]: 0 };
+    for (const [r, idx] of nodeIndex) nodeV[r] = x[idx];
+    function Vterm(uid, ti) { return nodeV[uf.find(termKey(uid, ti))] ?? 0; }
+
+    const branchI = {}, vDrop = {}, compText = {};
+    const lines = [];
+
+    vBranches.forEach((br, k) => {
+      branchI[br.uid] = x[N + k];
+      vDrop[br.uid] = (nodeV[uf.find(br.np)] ?? 0) - (nodeV[uf.find(br.nm)] ?? 0);
+    });
+
+    for (const c of components) {
+      const d = defOf(c.type);
+      if (d.kind === "res") {
+        const R = Math.max(c.value ?? d.defVal, 1e-9);
+        const dv = Vterm(c.uid, 0) - Vterm(c.uid, 1);
+        branchI[c.uid] = dv / R;
+        vDrop[c.uid] = dv;
+        compText[c.uid] = fmtVI(dv, branchI[c.uid]);
+        lines.push(`${c.label || d.name}: V=${fmt(dv)} V, I=${fmt(branchI[c.uid])} A`);
+      }
+      if (d.kind === "vsrc") {
+        compText[c.uid] = `E=${fmt(c.value ?? d.defVal)} V, I=${fmt(branchI[c.uid] ?? 0)} A`;
+        lines.push(`${c.label || d.name}: ${compText[c.uid]}`);
+      }
+      if (d.kind === "ammeter") {
+        const I = branchI[c.uid] ?? 0;
+        compText[c.uid] = `${fmt(I)} A`;
+        lines.push(`${c.label || "Ammeter"}: ${fmt(I)} A`);
+      }
+      if (d.kind === "voltmeter") {
+        const dv = Vterm(c.uid, 0) - Vterm(c.uid, 1);
+        vDrop[c.uid] = dv;
+        branchI[c.uid] = 0;
+        compText[c.uid] = `${fmt(dv)} V`;
+        lines.push(`${c.label || "Voltmeter"}: ${fmt(dv)} V`);
+      }
+      if (d.kind === "diode") {
+        const on = !!diodeState[c.uid];
+        const dv = Vterm(c.uid, 0) - Vterm(c.uid, 1);
+        vDrop[c.uid] = dv;
+        const I = on ? (branchI[c.uid] ?? 0) : 0;
+        branchI[c.uid] = I;
+        compText[c.uid] = on ? `ON ${fmtVI(dv, I)}` : `OFF V=${fmt(dv)} V`;
+        lines.push(`${c.label || d.name}: ${compText[c.uid]}`);
+      }
+      if (d.kind === "cap") {
+        const dv = Vterm(c.uid, 0) - Vterm(c.uid, 1);
+        vDrop[c.uid] = dv;
+        branchI[c.uid] = 0;
+        compText[c.uid] = `open, V=${fmt(dv)} V`;
+        lines.push(`${c.label || "Capacitor"}: ${compText[c.uid]}`);
+      }
+      if (d.kind === "switch") {
+        compText[c.uid] = c.closed ? "closed" : "open";
+      }
+      if (d.kind === "pot") {
+        const v0 = Vterm(c.uid, 0), v1 = Vterm(c.uid, 1), vw = Vterm(c.uid, 2);
+        compText[c.uid] = `Vw=${fmt(vw)} V`;
+        lines.push(`${c.label || "Pot"}: V0=${fmt(v0)} V1=${fmt(v1)} Vw=${fmt(vw)}`);
+      }
+    }
+
+    return {
+      ok: true,
+      message: "OK",
+      summary: lines.join("\n") || "Solved.",
+      compText,
+      branchI,
+      vDrop,
+      diodeState
+    };
+  }
+
+  function fmt(x) {
+    if (!isFinite(x)) return "—";
+    const a = Math.abs(x);
+    if (a >= 100) return x.toFixed(1);
+    if (a >= 1) return x.toFixed(3);
+    if (a >= 0.001) return x.toFixed(4);
+    return x.toExponential(2);
+  }
+  function fmtVI(v, i) { return `V=${fmt(v)} V, I=${fmt(i)} A`; }
+
+  function solveLinear(A, b) {
+    const n = b.length;
+    const M = A.map((row, i) => row.slice().concat([b[i]]));
+    for (let col = 0; col < n; col++) {
+      let piv = col;
+      for (let r = col + 1; r < n; r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+      if (Math.abs(M[piv][col]) < 1e-12) return null;
+      [M[col], M[piv]] = [M[piv], M[col]];
+      const div = M[col][col];
+      for (let j = col; j <= n; j++) M[col][j] /= div;
+      for (let r = 0; r < n; r++) {
+        if (r === col) continue;
+        const f = M[r][col];
+        for (let j = col; j <= n; j++) M[r][j] -= f * M[col][j];
+      }
+    }
+    return M.map(row => row[n]);
+  }
+
+  // ---------- UI ----------
+  function snap(v) { return Math.round(v / GRID) * GRID; }
+  function snapPt(x, y) { return { x: snap(x), y: snap(y) }; }
+  function canvasPos(evt) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: (evt.clientX - rect.left) * (canvas.width / rect.width), y: (evt.clientY - rect.top) * (canvas.height / rect.height) };
+  }
+  function hitComponent(x, y) {
+    for (let i = components.length - 1; i >= 0; i--) {
+      const c = components[i];
+      const pts = [[-42,-22],[42,-22],[42,36],[-42,36]].map(([px,py]) => {
+        const r = rotPt(px, py, c.rot); return { x: c.x + r.x, y: c.y + r.y };
+      });
+      const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+      if (x >= Math.min(...xs) && x <= Math.max(...xs) && y >= Math.min(...ys) && y <= Math.max(...ys)) return c;
+    }
+    return null;
+  }
+  function hitTerminal(x, y, radius) {
+    const r = radius || 10;
+    for (const c of components) {
+      for (const t of worldTerminals(c)) {
+        if ((t.x - x) ** 2 + (t.y - y) ** 2 <= r * r) return { uid: c.uid, ti: t.ti };
+      }
+    }
+    return null;
+  }
+
+  function setMode(m) {
+    mode = m; wireFrom = null; wireDraft = null;
+    document.getElementById("btnWire").classList.toggle("primary", m === "wire");
+    document.getElementById("btnSelect").classList.toggle("primary", m === "select");
+    redraw();
+  }
+  function select(id) {
+    selectedUid = id;
+    const has = !!id;
+    document.getElementById("btnLabel").disabled = !has;
+    document.getElementById("btnRotate").disabled = !has;
+    document.getElementById("btnDelete").disabled = !has;
+    refreshSelPanel();
+    redraw();
+  }
+
+  function refreshSelPanel() {
+    const empty = document.getElementById("selEmpty");
+    const panel = document.getElementById("selPanel");
+    const c = components.find(x => x.uid === selectedUid);
+    if (!c) { empty.style.display = "block"; panel.style.display = "none"; return; }
+    empty.style.display = "none"; panel.style.display = "flex";
+    const d = defOf(c.type);
+    document.getElementById("selName").textContent = (c.label ? c.label + " · " : "") + d.name;
+    const valRow = document.getElementById("valRow");
+    const switchRow = document.getElementById("switchRow");
+    const diodeRow = document.getElementById("diodeRow");
+    const potRow = document.getElementById("potRow");
+    switchRow.style.display = d.kind === "switch" ? "block" : "none";
+    diodeRow.style.display = d.kind === "diode" ? "block" : "none";
+    potRow.style.display = d.kind === "pot" ? "block" : "none";
+
+    const showVal = ["vsrc","res","pot","diode","cap"].includes(d.kind);
+    valRow.style.display = showVal ? "flex" : "none";
+    if (showVal) {
+      document.getElementById("valLabel").textContent =
+        d.kind === "vsrc" ? "EMF (V)" :
+        d.kind === "diode" ? "V_f (V)" :
+        d.kind === "cap" ? "C (µF) — open in DC" :
+        "Resistance (Ω)";
+      document.getElementById("valInput").value = c.value ?? d.defVal;
+    }
+    if (d.kind === "switch") document.getElementById("switchClosed").checked = !!c.closed;
+    if (d.kind === "diode") document.getElementById("vfInput").value = c.value ?? 0.7;
+    if (d.kind === "pot") document.getElementById("potInput").value = c.wiper ?? 0.5;
+  }
+
+  function addComponent(type, x, y) {
+    pushHistory();
+    const d = defOf(type);
+    const c = {
+      uid: uid(), type, x: snap(x), y: snap(y), rot: 0, label: "",
+      value: d.defVal, closed: false, wiper: 0.5
+    };
+    components.push(c);
+    select(c.uid);
+    setMode("select");
+    scheduleSolve();
+  }
+
+  let solveTimer = null;
+  function scheduleSolve() {
+    clearTimeout(solveTimer);
+    solveTimer = setTimeout(solveCircuit, 120);
+  }
+
+  function renderPalette() {
+    palList.innerHTML = "";
+    DEFS.filter(d => {
+      if (filter === "g3") return d.levels.includes("both") || d.levels.includes("g3");
+      if (filter === "h2") return d.levels.includes("both") || d.levels.includes("h2");
+      return true;
+    }).forEach(d => {
+      const el = document.createElement("div");
+      el.className = "pal-item"; el.draggable = true; el.dataset.type = d.id;
+      const cv = document.createElement("canvas"); cv.width = 96; cv.height = 68;
+      const g = cv.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0,0,96,68);
+      g.translate(48, 34); g.scale(0.8, 0.8);
+      drawSymbol(g, d.id, { closed: false }, false);
+      const meta = document.createElement("div");
+      const tag = d.levels.includes("both") ? "H2+G3" : (d.levels.includes("g3") ? "G3" : "H2");
+      meta.innerHTML = `<div class="name">${d.name}</div><div class="tag">${tag}</div>`;
+      el.appendChild(cv); el.appendChild(meta);
+      el.addEventListener("dragstart", e => { e.dataTransfer.setData("text/plain", d.id); });
+      el.addEventListener("dblclick", () => addComponent(d.id, canvas.width/2, canvas.height/2));
+      palList.appendChild(el);
+    });
+  }
+
+  document.querySelectorAll(".filters button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".filters button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active"); filter = btn.dataset.filter; renderPalette();
+    });
+  });
+
+  canvas.addEventListener("dragover", e => { e.preventDefault(); });
+  canvas.addEventListener("drop", e => {
+    e.preventDefault();
+    const type = e.dataTransfer.getData("text/plain");
+    if (!defOf(type)) return;
+    const p = canvasPos(e); addComponent(type, p.x, p.y);
+  });
+
+  canvas.addEventListener("pointerdown", e => {
+    const p = canvasPos(e);
+    if (mode === "wire") {
+      const t = hitTerminal(p.x, p.y, 12);
+      if (t) {
+        if (!wireDraft) {
+          wireDraft = { a: { ...t }, points: [], cursor: null };
+          wireFrom = t;
+          redraw();
+        } else if (wireDraft.a.uid === t.uid && wireDraft.a.ti === t.ti) {
+          // click start again = cancel
+          wireDraft = null; wireFrom = null; redraw();
+        } else {
+          const dup = wires.some(w =>
+            (w.a.uid === wireDraft.a.uid && w.a.ti === wireDraft.a.ti && w.b.uid === t.uid && w.b.ti === t.ti) ||
+            (w.b.uid === wireDraft.a.uid && w.b.ti === wireDraft.a.ti && w.a.uid === t.uid && w.a.ti === t.ti));
+          if (!dup) {
+            pushHistory();
+            wires.push({ a: { ...wireDraft.a }, b: { ...t }, points: wireDraft.points.slice() });
+            if (typeof scheduleSolve === "function") scheduleSolve();
+          }
+          wireDraft = null; wireFrom = null; redraw();
+        }
+        return;
+      }
+      // empty canvas: add grid waypoint if drafting
+      if (wireDraft) {
+        const pt = snapPt(p.x, p.y);
+        const last = wireDraft.points[wireDraft.points.length - 1];
+        if (!last || last.x !== pt.x || last.y !== pt.y) wireDraft.points.push(pt);
+        redraw();
+      }
+      return;
+    }
+    const c = hitComponent(p.x, p.y);
+    if (c) {
+      select(c.uid);
+      pushHistory();
+      drag = { uid: c.uid, ox: p.x - c.x, oy: p.y - c.y };
+      canvas.setPointerCapture(e.pointerId);
+    } else select(null);
+  });
+  canvas.addEventListener("pointermove", e => {
+    const p = canvasPos(e);
+    hoverTerm = hitTerminal(p.x, p.y, 12);
+    if (drag && mode === "select") {
+      const c = components.find(x => x.uid === drag.uid);
+      if (c) { c.x = snap(p.x - drag.ox); c.y = snap(p.y - drag.oy); }
+    }
+    redraw();
+  });
+  canvas.addEventListener("pointerup", e => {
+    drag = null;
+    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+  });
+  canvas.addEventListener("dblclick", e => {
+    const p = canvasPos(e);
+    const c = hitComponent(p.x, p.y);
+    if (c) openLabel(c.uid);
+  });
+
+  document.addEventListener("keydown", e => {
+    if ((e.key === "z" || e.key === "Z") && (e.ctrlKey || e.metaKey) && document.activeElement.tagName !== "INPUT") {
+      e.preventDefault(); undo(); return;
+    }
+    if (e.key === "Escape") { wireFrom = null; wireDraft = null; redraw(); }
+    if ((e.key === "Backspace" || e.key === "Delete") && wireDraft && mode === "wire" && document.activeElement.tagName !== "INPUT") {
+      e.preventDefault();
+      wireDraft.points.pop();
+      redraw();
+      return;
+    }
+    if ((e.key === "Delete" || e.key === "Backspace") && selectedUid && document.activeElement.tagName !== "INPUT") {
+      e.preventDefault(); deleteSelected();
+    }
+    if (e.key === "r" && selectedUid && document.activeElement.tagName !== "INPUT") rotateSelected();
+    if (e.key === "w") setMode("wire");
+    if (e.key === "v") setMode("select");
+  });
+
+  function deleteSelected() {
+    if (!selectedUid) return;
+    pushHistory();
+    wires = wires.filter(w => w.a.uid !== selectedUid && w.b.uid !== selectedUid);
+    components = components.filter(c => c.uid !== selectedUid);
+    select(null); scheduleSolve();
+  }
+  function rotateSelected() {
+    const c = components.find(x => x.uid === selectedUid);
+    if (!c) return;
+    pushHistory();
+    c.rot = (c.rot + 90) % 360; scheduleSolve(); redraw();
+  }
+  function openLabel(id) {
+    labelTarget = id;
+    const c = components.find(x => x.uid === id);
+    document.getElementById("labelInput").value = c ? c.label : "";
+    document.getElementById("labelModal").classList.add("show");
+    document.getElementById("labelInput").focus();
+  }
+
+  document.getElementById("labelOk").addEventListener("click", () => {
+    const c = components.find(x => x.uid === labelTarget);
+    if (c) { pushHistory(); c.label = document.getElementById("labelInput").value.trim(); }
+    document.getElementById("labelModal").classList.remove("show");
+    redraw(); refreshSelPanel();
+  });
+  document.getElementById("labelCancel").addEventListener("click", () => {
+    document.getElementById("labelModal").classList.remove("show");
+  });
+
+  document.getElementById("valInput").addEventListener("change", () => {
+    const c = components.find(x => x.uid === selectedUid); if (!c) return;
+    pushHistory(); c.value = parseFloat(document.getElementById("valInput").value);
+    scheduleSolve(); redraw();
+  });
+  document.getElementById("vfInput").addEventListener("change", () => {
+    const c = components.find(x => x.uid === selectedUid); if (!c) return;
+    pushHistory(); c.value = parseFloat(document.getElementById("vfInput").value);
+    scheduleSolve(); redraw();
+  });
+  document.getElementById("switchClosed").addEventListener("change", () => {
+    const c = components.find(x => x.uid === selectedUid); if (!c) return;
+    pushHistory(); c.closed = document.getElementById("switchClosed").checked;
+    scheduleSolve(); redraw();
+  });
+  document.getElementById("potInput").addEventListener("change", () => {
+    const c = components.find(x => x.uid === selectedUid); if (!c) return;
+    pushHistory(); c.wiper = parseFloat(document.getElementById("potInput").value);
+    scheduleSolve(); redraw();
+  });
+
+  document.getElementById("btnUndo").addEventListener("click", undo);
+  document.getElementById("btnWire").addEventListener("click", () => setMode("wire"));
+  document.getElementById("btnSelect").addEventListener("click", () => setMode("select"));
+  document.getElementById("btnLabel").addEventListener("click", () => selectedUid && openLabel(selectedUid));
+  document.getElementById("btnRotate").addEventListener("click", rotateSelected);
+  document.getElementById("btnDelete").addEventListener("click", deleteSelected);
+  document.getElementById("btnSolve").addEventListener("click", solveCircuit);
+  document.getElementById("btnClear").addEventListener("click", () => {
+    if (components.length && !confirm("Clear canvas?")) return;
+    pushHistory(); components = []; wires = []; solution = null; select(null); wireDraft = null; wireFrom = null; redraw();
+    document.getElementById("solveOut").textContent = "—";
+    document.getElementById("solveStatus").className = "status";
+    document.getElementById("solveStatus").textContent = "Cleared.";
+  });
+  document.getElementById("btnExport").addEventListener("click", () => {
+    const prev = selectedUid; selectedUid = null; mode = "select"; wireFrom = null; hoverTerm = null;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = "#fff"; ctx.fillRect(0,0,canvas.width,canvas.height);
+    wires.forEach(w => drawWire(w, false));
+    if (wireDraft) {
+      const ca = components.find(c => c.uid === wireDraft.a.uid);
+      if (ca) {
+        const ta = worldTerminals(ca).find(t => t.ti === wireDraft.a.ti);
+        const pts = [[ta.x, ta.y], ...wireDraft.points.map(p => [p.x, p.y])];
+        if (hoverTerm) {
+          const cb = components.find(c => c.uid === hoverTerm.uid);
+          const tb = worldTerminals(cb).find(t => t.ti === hoverTerm.ti);
+          if (tb) pts.push([tb.x, tb.y]);
+        } else if (wireDraft.cursor) {
+          pts.push([wireDraft.cursor.x, wireDraft.cursor.y]);
+        }
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.strokeStyle = "#fb8c00"; ctx.lineWidth = 2; ctx.setLineDash([6,4]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = "#fb8c00";
+        wireDraft.points.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI*2); ctx.fill(); });
+      }
+    }
+    components.forEach(c => drawComponent(c, false));
+    drawWatermark();
+    const a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png"); a.download = "circuit-solver-public.png"; a.click();
+    selectedUid = prev; redraw();
+  });
+
+  // Remove dead code path: first solveOnce body that called finalize wrongly — solveCircuit uses finalizeWithAmmetersAsVsrc via solveOnce
+  // Fix solveOnce to only call finalizeWithAmmetersAsVsrc
+  renderPalette();
+  setMode("select");
+  redraw();
+})();
+</script>
+</body>
+</html>
