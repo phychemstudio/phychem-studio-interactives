@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinematics graphs: constant acceleration | PhyChem Studio</title>
+<meta name="description" content="Interactive s–t, v–t and a–t graphs for motion with constant acceleration, with live explanations. PhyChem Studio.">
+<style>
+:root{--iv:#FAF6EE;--card:#FFFFFF;--nv:#0E3440;--tl:#145A5F;--mt:#D6EFE4;--mt2:#EAF6F0;--am:#E0893A;--am-d:#A9581A;--pu:#6A3D9A;
+--ink:#1F2A2E;--mu:#56666B;--ln:#E4DDD0;--grid:#ECE6DA;
+--ser:"Fraunces",Georgia,"Times New Roman",serif;--san:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--iv);color:var(--ink);font:400 15px/1.5 var(--san)}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 16px 28px}
+h1{font:600 clamp(22px,3.2vw,30px)/1.15 var(--ser);color:var(--nv);margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--mu);margin:0 0 14px;font-size:14px}
+.sub b{color:var(--nv)}
+:focus-visible{outline:3px solid var(--am);outline-offset:2px;border-radius:6px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;box-shadow:0 1px 3px rgba(14,52,64,.05)}
+/* controls */
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 22px;padding:14px 18px;align-items:end}
+.ctl label{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;color:var(--nv);font-size:14px;margin-bottom:4px}
+.ctl output{font:600 15px var(--san);font-variant-numeric:tabular-nums;color:var(--ink);background:var(--mt2);border-radius:999px;padding:1px 10px;min-width:92px;text-align:right}
+.ctl .ends{display:flex;justify-content:space-between;font-size:11px;color:var(--mu);margin-top:-2px}
+input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--tl);cursor:pointer;background:transparent}
+.ctl.s output{color:var(--tl)} .ctl.v output{color:var(--am-d)} .ctl.a output{color:var(--pu)}
+#s0{accent-color:var(--tl)} #u{accent-color:var(--am-d)} #a{accent-color:var(--pu)}
+.opts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;align-items:center}
+.opts label{display:flex;gap:6px;align-items:center;cursor:pointer;color:var(--ink)}
+.opts input{width:16px;height:16px;accent-color:var(--tl)}
+.opts select{font:500 13px var(--san);padding:3px 6px;border:1px solid var(--ln);border-radius:6px;background:#fff;color:var(--ink)}
+.opts .dtl{margin-left:-14px}
+.desc li.steps{list-style:none;margin-left:-18px;margin-top:8px;padding:8px 10px;background:#fff;border-left:4px solid #1E8A4C;border-radius:6px}
+.presets{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--mu);border-top:1px solid var(--ln);padding-top:10px}
+button{font:600 13px var(--san);border-radius:999px;border:1.5px solid var(--nv);background:transparent;color:var(--nv);padding:6px 14px;cursor:pointer;min-height:34px}
+button:hover{background:var(--mt2)}
+button.primary{background:var(--nv);color:#fff}
+button.primary:hover{background:var(--tl)}
+/* time bar */
+.timebar{display:grid;grid-template-columns:auto auto 1fr auto;gap:12px;align-items:center;padding:10px 18px;margin-top:12px}
+.timebar output{font:600 15px var(--san);font-variant-numeric:tabular-nums;min-width:78px;text-align:right;color:var(--nv)}
+#t{accent-color:var(--nv)}
+/* track */
+.track{margin-top:12px;padding:8px 12px 4px}
+.track h2,.row h2{font:600 15px var(--san);color:var(--nv);margin:0 0 2px;display:flex;gap:8px;align-items:center}
+.track .key{font-size:12px;color:var(--mu);font-weight:400;margin-left:auto;display:flex;gap:12px;flex-wrap:wrap}
+.key i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+svg{display:block;width:100%;height:auto;font-family:var(--san);overflow:visible}
+/* graph rows */
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0;margin-top:12px;overflow:hidden}
+.row .plot{padding:10px 12px 6px}
+.row .desc{background:var(--mt2);border-left:1px solid var(--ln);padding:12px 16px;font-size:13.5px;line-height:1.5}
+.row.s .desc{background:#EAF3F2} .row.v .desc{background:#FBF1E6} .row.a .desc{background:#F1ECF7}
+.desc h3{font:600 13px var(--san);text-transform:uppercase;letter-spacing:.05em;color:var(--mu);margin:0 0 6px}
+.desc ul{margin:0;padding-left:18px}
+.desc li{margin:0 0 5px}
+.desc b{color:var(--nv);font-weight:650}
+.desc .live{margin-top:8px;padding:6px 10px;background:rgba(255,255,255,.75);border-radius:8px;font-variant-numeric:tabular-nums;font-size:13px;border:1px solid var(--ln)}
+.badge{font:600 11px var(--san);padding:2px 8px;border-radius:999px;background:#FDEBD8;color:#7A3E0C;display:none}
+.badge.on{display:inline-block}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+details.note{margin-top:14px;padding:10px 18px}
+details.note summary{cursor:pointer;font-weight:600;color:var(--nv)}
+details.note p,details.note li{font-size:14px}
+.foot{font-size:12px;color:var(--mu);margin-top:10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:900px){
+ .controls{grid-template-columns:1fr 1fr}
+ .opts{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;gap:8px 18px}
+ .row{grid-template-columns:1fr}
+ .row .desc{border-left:0;border-top:1px solid var(--ln)}
+}
+@media (max-width:560px){
+ .wrap{padding:10px 10px 20px}
+ .controls{grid-template-columns:1fr;padding:12px 14px;gap:10px}
+ .timebar{grid-template-columns:auto auto 1fr;padding:10px 12px}
+ .timebar output{grid-column:1/-1;text-align:left;order:-1}
+ .row .plot{padding:8px 6px 4px}
+ .track .key{margin-left:0}
+ .track h2{flex-wrap:wrap}
+}
+/* ---------- embed mode (?embed=1): compact, fits a ~800 px iframe at 700–900 px wide ---------- */
+.emb-only{display:none}
+body.embed{background:var(--iv)}
+body.embed .emb-only{display:revert}
+body.embed h1,body.embed .sub,body.embed details.note,body.embed .foot,body.embed .presets,body.embed .track h2 .t{display:none}
+body.embed .wrap{max-width:none;padding:6px}
+body.embed .card{border-radius:10px}
+body.embed .controls{grid-template-columns:repeat(3,1fr);gap:4px 16px;padding:6px 12px}
+body.embed .ctl label{font-size:12.5px;margin-bottom:0}
+body.embed .ctl output{font-size:13px;min-width:74px;padding:0 8px}
+body.embed .ctl .ends{display:none}
+body.embed input[type=range]{height:22px}
+body.embed .opts{gap:4px 16px;font-size:12px}
+body.embed .opts input{width:14px;height:14px}
+body.embed .opts select{font-size:12px;padding:1px 4px}
+body.embed button{min-height:28px;padding:3px 12px;font-size:12.5px}
+body.embed .timebar{margin-top:6px;padding:4px 12px;gap:10px}
+body.embed .timebar output{font-size:13.5px;min-width:64px}
+body.embed .emb-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,34%);gap:6px;margin-top:6px;align-items:stretch}
+body.embed .emb-left{display:flex;flex-direction:column;gap:6px;min-width:0}
+body.embed .track{margin-top:0;padding:2px 8px 0}
+body.embed .track h2{display:none}
+body.embed .emb-plot{padding:2px 8px 0;cursor:pointer}
+body.embed .emb-plot .plot{padding:0}
+body.embed .emb-plot h2{font-size:12.5px;margin:2px 0 0;color:var(--nv)}
+body.embed .emb-right{display:flex;flex-direction:column;min-height:0;overflow:hidden;contain:size}
+body.embed .emb-tabs{display:flex;gap:4px;padding:6px 6px 0;border-bottom:1px solid var(--ln);align-items:flex-end;flex-wrap:wrap}
+body.embed .tab{border:1px solid var(--ln);border-bottom:0;border-radius:8px 8px 0 0;background:#F4EFE5;color:var(--mu);min-height:30px;padding:3px 10px}
+body.embed .tab[aria-selected=true]{background:var(--nv);color:#fff;border-color:var(--nv)}
+body.embed .full{margin-left:auto;font-size:11.5px;color:var(--tl);padding:0 4px 6px;white-space:nowrap}
+body.embed .desc{border:0;flex:1 1 auto;overflow:auto;padding:8px 12px;font-size:12.5px;line-height:1.42}
+body.embed .desc[hidden]{display:none}
+body.embed .desc h3{display:none}
+body.embed .desc li{margin-bottom:3px}
+body.embed .desc .live{font-size:12px;margin-top:6px}
+.desc.s{background:#EAF3F2}.desc.v{background:#FBF1E6}.desc.a{background:#F1ECF7}
+@media (max-width:699px){
+ body.embed .controls{grid-template-columns:1fr}
+ body.embed .emb-grid{grid-template-columns:1fr}
+ body.embed .emb-right{min-height:340px;contain:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Kinematics graphs: constant acceleration</h1>
+<p class="sub">Set the starting displacement <b>s₀</b>, initial velocity <b>u</b> and constant acceleration <b>a</b>. The three graphs share the same time axis. &nbsp;s = s₀ + ut + ½at² &nbsp;·&nbsp; v = u + at</p>
+
+<section class="card controls" aria-label="Starting values">
+ <div class="ctl s"><label for="s0">Initial displacement s₀ <output id="s0-o" for="s0">−10 m</output></label>
+  <input type="range" id="s0" min="-20" max="20" step="0.5" value="-10"><div class="ends"><span>−20 m</span><span>0</span><span>+20 m</span></div></div>
+ <div class="ctl v"><label for="u">Initial velocity u <output id="u-o" for="u">8 m/s</output></label>
+  <input type="range" id="u" min="-10" max="10" step="0.5" value="8"><div class="ends"><span>−10 m/s</span><span>0</span><span>+10 m/s</span></div></div>
+ <div class="ctl a"><label for="a">Acceleration a <output id="a-o" for="a">−2 m/s²</output></label>
+  <input type="range" id="a" min="-4" max="4" step="0.5" value="-2"><div class="ends"><span>−4 m/s²</span><span>0</span><span>+4 m/s²</span></div></div>
+ <div class="opts">
+  <label><input type="checkbox" id="auto"> Auto-scale axes</label>
+  <label><input type="checkbox" id="tan" checked> Gradient (tangent) on s–t</label>
+  <label><input type="checkbox" id="area" checked> Shade areas up to t</label>
+  <label><input type="checkbox" id="steps"> Show equal time steps</label>
+  <label class="dtl">Δt <select id="dt" aria-label="Time step size"><option value="0.5">0.5 s</option><option value="1" selected>1 s</option><option value="2">2 s</option></select></label>
+ </div>
+ <div class="presets" role="group" aria-label="Example settings">Try:
+  <button type="button" data-p="-10,8,-2">Turning point</button>
+  <button type="button" data-p="0,10,-2">Thrown up, comes back</button>
+  <button type="button" data-p="20,-1,-1">Negative acceleration, speeding up</button>
+  <button type="button" data-p="-15,4,0">Constant velocity</button>
+  <button type="button" data-p="5,-3,1.5">Positive a, slowing first</button>
+  <button type="button" data-p="0,0,0">At rest</button>
+  <button type="button" data-p="20,-6,0">Constant negative velocity</button>
+ </div>
+</section>
+
+<section class="card timebar" aria-label="Time">
+ <button type="button" class="primary" id="play" aria-pressed="false">▶ Play</button>
+ <button type="button" id="reset">Reset</button>
+ <input type="range" id="t" min="0" max="10" step="0.05" value="0" aria-label="Time t in seconds">
+ <output id="t-o" for="t">t = 0.0 s</output>
+</section>
+
+<section class="card track" aria-label="Motion along a line">
+ <h2>The object on a straight line
+  <span class="t"></span><span class="key"><span><i style="background:var(--am-d)"></i>velocity v</span><span><i style="background:var(--pu)"></i>acceleration a</span><span><i style="background:#9DB3B5;height:8px;width:8px;border-radius:50%"></i>position each 1 s</span></span></h2>
+ <svg id="trk" viewBox="0 0 760 126" data-h="126" role="img" aria-label="Object moving along a horizontal line"></svg>
+</section>
+
+<section class="card row s" aria-label="Displacement–time graph">
+ <div class="plot"><h2>Displacement–time (s–t) <span class="badge" id="b-s">part of curve off scale</span></h2>
+  <svg id="g-s" viewBox="0 0 640 230" data-h="230" role="img" aria-label="Displacement against time graph"></svg></div>
+ <div class="desc"><h3>What the s–t graph shows</h3><ul id="d-s" aria-live="polite"></ul><div class="live" id="l-s"></div></div>
+</section>
+
+<section class="card row v" aria-label="Velocity–time graph">
+ <div class="plot"><h2>Velocity–time (v–t) <span class="badge" id="b-v">part of line off scale</span></h2>
+  <svg id="g-v" viewBox="0 0 640 230" data-h="230" role="img" aria-label="Velocity against time graph"></svg></div>
+ <div class="desc"><h3>What the v–t graph shows</h3><ul id="d-v" aria-live="polite"></ul><div class="live" id="l-v"></div></div>
+</section>
+
+<section class="card row a" aria-label="Acceleration–time graph">
+ <div class="plot"><h2>Acceleration–time (a–t)</h2>
+  <svg id="g-a" viewBox="0 0 640 170" data-h="170" role="img" aria-label="Acceleration against time graph"></svg></div>
+ <div class="desc"><h3>What the a–t graph shows</h3><ul id="d-a" aria-live="polite"></ul><div class="live" id="l-a"></div></div>
+</section>
+
+<details class="card note">
+ <summary>Teaching note</summary>
+ <p>Displacement, velocity and acceleration are vectors, so their signs show direction (right is positive here). The gradient of the s–t graph is the velocity; the gradient of the v–t graph is the acceleration. The area under the v–t graph is the displacement, and the area under the a–t graph is the change in velocity.</p>
+ <p>Tick <em>Show equal time steps</em> and read each graph as a chain, e.g. downward steps getting smaller → decreasing negative gradient → decreasing negative rate of change of displacement → decreasing negative velocity. On the v–t graph the steps are always the same size (constant acceleration).</p>
+ <p>Watch for the turning point: v = 0 there, but a is not zero. Negative acceleration only means slowing down when the velocity is positive. Compare &ldquo;Turning point&rdquo; with &ldquo;Negative a, speeding up&rdquo;.</p>
+</details>
+<p class="foot">With equal time steps on: dashed = equal time step (run); <span style="color:#1E6B3C;font-weight:700">green = rise</span>, <span style="color:#A9581A;font-weight:700">orange = drop</span>.<br>Fixed axes: s from −50 to +50 m, v from −20 to +20 m/s, a from −5 to +5 m/s², t from 0 to 10 s. Parts of a curve beyond the axes are marked with ▲/▼. Tick Auto-scale to fit the whole curve (the scale then changes with the sliders). PhyChem Studio.</p>
+</div>
+<script>
+// BEGIN PHYSICS
+var KG = (function () {
+  'use strict';
+  var T = 10, EPS = 1e-9;
+  function clean(x) { return Math.abs(x) < EPS ? 0 : x; }
+  function num(x, dp) {               // display number: up to dp decimals, true minus sign, no "-0"
+    dp = dp == null ? 2 : dp;
+    var p = Math.pow(10, dp), r = Math.round(clean(x) * p) / p;
+    if (r === 0) r = 0;
+    return String(r).replace('-', '\u2212');
+  }
+  function eqn(x, dp) {               // "= 4" when exact, "≈ 1.55" when rounded
+    dp = dp == null ? 2 : dp;
+    var p = Math.pow(10, dp);
+    return (Math.abs(Math.round(x * p) / p - x) > 1e-9 ? '\u2248 ' : '= ') + num(x, dp);
+  }
+  function sgn(x) { x = clean(x); return x > 0 ? 1 : x < 0 ? -1 : 0; }
+  function dirWord(s) { return s > 0 ? 'positive' : 'negative'; }
+  function sAt(p, t) { return p.s0 + p.u * t + 0.5 * p.a * t * t; }
+  function vAt(p, t) { return p.u + p.a * t; }
+
+  // All derived facts (used for text AND checked by the test harness)
+  function facts(p) {
+    var s0 = p.s0, u = p.u, a = p.a, f = { T: T };
+    f.sT = clean(sAt(p, T)); f.vT = clean(vAt(p, T));
+    f.ds = clean(f.sT - s0); f.dv = clean(a * T);
+    f.shape = a > 0 ? 'concave-up' : a < 0 ? 'concave-down' : (u === 0 ? 'flat' : 'line');
+    f.tStop = (a !== 0) ? clean(-u / a) : null;           // when v = 0
+    // turning point (reversal) strictly inside (0, T]
+    f.turn = (a !== 0 && u !== 0 && f.tStop > EPS && f.tStop <= T + EPS) ? f.tStop : null;
+    f.turnBeyond = (a !== 0 && u !== 0 && f.tStop > T + EPS) ? f.tStop : null;
+    if (f.turn !== null) { f.sTurn = clean(sAt(p, f.turn)); f.extremum = a < 0 ? 'max' : 'min'; }
+    // phases of motion
+    var ph = [];
+    if (a === 0) ph.push({ from: 0, to: T, kind: u === 0 ? 'rest' : 'constant', dir: sgn(u) });
+    else if (u === 0 || sgn(u) === sgn(a)) ph.push({ from: 0, to: T, kind: 'speeding', dir: sgn(a) });
+    else if (f.turn !== null && f.turn < T - EPS) {
+      ph.push({ from: 0, to: f.turn, kind: 'slowing', dir: sgn(u) });
+      ph.push({ from: f.turn, to: T, kind: 'speeding', dir: sgn(a) });
+    } else ph.push({ from: 0, to: T, kind: 'slowing', dir: sgn(u) });
+    f.phases = ph;
+    // distance travelled 0..T
+    f.dist = f.turn !== null ? Math.abs(f.sTurn - s0) + Math.abs(f.sT - f.sTurn) : Math.abs(f.ds);
+    // s = 0 events for t in (0, T]
+    var roots = [], touch = null;
+    if (a === 0) { if (u !== 0) roots.push(-s0 / u); }
+    else {
+      var d = u * u - 2 * a * s0;
+      if (Math.abs(d) < EPS) touch = -u / a;
+      else if (d > 0) { var r = Math.sqrt(d); roots.push((-u - r) / a, (-u + r) / a); }
+    }
+    f.sZeros = roots.map(clean).filter(function (t) { return t > EPS && t <= T + EPS; }).sort(function (x, y) { return x - y; });
+    f.sTouch = (touch !== null && touch > EPS && touch <= T + EPS) ? clean(touch) : null;
+    return f;
+  }
+
+  function describe(p, dt) {
+    var s0 = p.s0, u = p.u, a = p.a, f = facts(p), S = [], V = [], A = [];
+    // ---------- s–t ----------
+    if (s0 > 0) S.push('At t = 0 the object is <b>' + num(s0) + ' m on the positive side</b> of the reference point (s = ' + num(s0) + ' m).');
+    else if (s0 < 0) S.push('At t = 0 the object is <b>' + num(-s0) + ' m on the negative side</b> of the reference point (s = ' + num(s0) + ' m).');
+    else S.push('At t = 0 the object is <b>at the reference point</b> (s = 0).');
+    S.push('<b>Shape:</b> ' + shapeS(p, f) + '.');
+    if (f.shape === 'flat') S.push('Its gradient (the velocity) is zero, so the object stays at rest at s = ' + num(s0) + ' m.');
+    else if (f.shape === 'line') S.push('Its gradient is the velocity, a constant ' + num(u) + ' m/s, so the object moves steadily in the ' + dirWord(u) + ' direction.');
+    else S.push('The gradient of an s\u2013t graph is the velocity. Here the gradient ' + (a > 0 ? 'increases' : 'decreases') + ' steadily (from ' + num(u) + ' to ' + num(f.vT) + ' m/s), so the curve <b>bends ' + (a > 0 ? 'upwards (concave up)' : 'downwards (concave down)') + '</b>.');
+    if (a !== 0) {
+      if (u === 0) S.push('The gradient is zero at t = 0 because the object starts from rest. It then moves off in the ' + dirWord(a) + ' direction, so s = ' + num(s0) + ' m is the ' + (a > 0 ? 'lowest' : 'highest') + ' point on this graph.');
+      else if (f.turn !== null && f.turn < T - EPS) S.push('At <b>t ' + eqn(f.turn) + ' s</b> the gradient is zero: the object momentarily stops and <b>reverses direction</b>. This turning point is the ' + (f.extremum === 'max' ? 'maximum' : 'minimum') + ' displacement, <b>s ' + eqn(f.sTurn) + ' m</b>.');
+      else if (f.turn !== null) S.push('The gradient only reaches zero at t = 10 s, the end of the graph: the object comes momentarily to rest there, at its ' + (f.extremum === 'max' ? 'maximum' : 'minimum') + ' displacement, s = ' + num(f.sTurn) + ' m.');
+      else if (f.turnBeyond !== null) S.push('The gradient would only reach zero at t ' + eqn(f.turnBeyond) + ' s, after this graph ends, so the object does <b>not turn back</b> between 0 and 10 s.');
+      else S.push('Velocity and acceleration have the same sign, so there is <b>no turning point</b>: the object keeps moving in the ' + dirWord(u) + ' direction and gets faster.');
+    }
+    if (f.shape !== 'flat') {
+      if (f.sTouch !== null) S.push('The graph just <b>touches s = 0 at t ' + eqn(f.sTouch) + ' s</b>: the object reaches the reference point, stops there for an instant and turns back.');
+      else if (f.sZeros.length) {
+        var ts = f.sZeros.map(function (t) { return 't ' + eqn(t) + ' s'; }).join(' and ');
+        S.push((s0 === 0 ? 'It is back at the reference point (s = 0) at ' : 'The graph <b>crosses s = 0</b> at ') + ts + (s0 === 0 ? '.' : ': the object passes through the reference point' + (f.sZeros.length > 1 ? ' twice.' : '.')));
+      } else if (s0 !== 0) S.push('The graph does not cross s = 0 between 0 and 10 s: the object stays on the ' + dirWord(s0) + ' side of the reference point.');
+      else S.push('The object does not return to the reference point between 0 and 10 s.');
+    }
+
+    // ---------- v–t ----------
+    if (u > 0) V.push('At t = 0, <b>v = ' + num(u) + ' m/s</b>: the object is moving in the positive direction.');
+    else if (u < 0) V.push('At t = 0, <b>v = ' + num(u) + ' m/s</b>: the object is moving in the negative direction at a speed of ' + num(-u) + ' m/s.');
+    else V.push('At t = 0, <b>v = 0</b>: the object starts from rest.');
+    V.push('<b>Shape:</b> ' + shapeV(p, f) + '.');
+    if (a === 0) V.push('The line is <b>horizontal</b>: its gradient (the acceleration) is zero.');
+    else V.push('The gradient of a v\u2013t graph is the acceleration. Here it is a straight line with a constant gradient of <b>' + num(a) + ' m/s\u00b2</b>.');
+    var ph = f.phases;
+    if (ph[0].kind === 'rest') V.push('The object stays <b>at rest</b> for the whole 10 s.');
+    else if (ph[0].kind === 'constant') V.push('The velocity is constant, so the object moves at a steady ' + num(Math.abs(u)) + ' m/s in the ' + dirWord(u) + ' direction (<b>neither speeding up nor slowing down</b>).');
+    else if (ph[0].kind === 'speeding') V.push((u === 0 ? 'Starting from rest, the object <b>speeds up</b>' : 'v and a have the <b>same sign</b>, so the object <b>speeds up</b>') + ' in the ' + dirWord(ph[0].dir) + ' direction (speed ' + num(Math.abs(u)) + ' \u2192 ' + num(Math.abs(f.vT)) + ' m/s).');
+    else if (ph.length === 2) V.push('v and a have <b>opposite signs</b>, so at first the object <b>slows down</b>. The line crosses the time axis at <b>t ' + eqn(f.turn) + ' s</b>, where v = 0: the object is momentarily at rest and <b>reverses direction</b>. After that, v and a have the same sign, so it <b>speeds up</b> in the ' + dirWord(a) + ' direction.');
+    else if (f.turn !== null) V.push('v and a have <b>opposite signs</b>, so the object <b>slows down</b> throughout, reaching v = 0 exactly at t = 10 s.');
+    else V.push('v and a have <b>opposite signs</b>, so the object <b>slows down</b> throughout (speed ' + num(Math.abs(u)) + ' \u2192 ' + num(Math.abs(f.vT)) + ' m/s). v would only reach zero at t ' + eqn(f.turnBeyond) + ' s, after this graph ends.');
+    var areaTxt = 'The <b>area under the v\u2013t graph is the displacement</b> (change in s); area below the time axis counts as negative. From 0 to 10 s the net area is <b>' + num(f.ds) + ' m</b>';
+    if (f.ds === 0 && ph[0].kind === 'rest') areaTxt += ', so s does not change.';
+    else areaTxt += ', so s changes from ' + num(s0) + ' m to ' + num(f.sT) + ' m.';
+    if (f.turn !== null && f.turn < T - EPS) areaTxt += ' The distance travelled is larger, ' + (eqn(f.dist).charAt(0) === '=' ? '' : 'about ') + num(f.dist) + ' m, because the object turns back.';
+    V.push(areaTxt);
+
+    // ---------- a–t ----------
+    A.push('<b>Shape:</b> ' + (a > 0 ? 'a horizontal line above the time axis' : a < 0 ? 'a horizontal line below the time axis' : 'a horizontal line lying on the time axis') + '.');
+    if (a === 0) A.push('The a\u2013t graph lies <b>along the time axis</b>: a = 0, so the velocity does not change.');
+    else A.push('The a\u2013t graph is a <b>horizontal line at a = ' + num(a) + ' m/s\u00b2</b>: the acceleration is constant (uniform).');
+    if (a > 0) A.push('Positive a means the acceleration points in the <b>positive direction</b>.');
+    else if (a < 0) A.push('Negative a means the acceleration points in the <b>negative direction</b>.');
+    if (a === 0) A.push(u === 0 ? 'Zero acceleration and zero velocity: the object stays at rest.' : 'Zero acceleration means <b>constant velocity</b>, not zero velocity: the object keeps moving at ' + num(u) + ' m/s.');
+    else if (a < 0) {
+      if (u <= 0) A.push('Negative acceleration does <b>not</b> always mean slowing down. Here v is ' + (u === 0 ? 'zero at the start and then negative' : 'also negative') + ', so the object <b>speeds up</b> in the negative direction.');
+      else if (ph.length === 2) A.push('Negative acceleration does <b>not</b> always mean slowing down. Here the object slows down until t ' + eqn(f.turn) + ' s, then <b>speeds up</b> in the negative direction.');
+      else A.push('Here the object slows down because v is positive and a is negative (opposite directions).');
+    } else {
+      if (u >= 0) A.push('Here v ' + (u === 0 ? 'becomes positive' : 'is also positive') + ', so the object speeds up.');
+      else if (ph.length === 2) A.push('Positive acceleration does <b>not</b> always mean speeding up. Here the object slows down until t ' + eqn(f.turn) + ' s, then speeds up in the positive direction.');
+      else A.push('Positive acceleration does <b>not</b> always mean speeding up. Here v is negative, so the object <b>slows down</b>.');
+    }
+    A.push('The <b>area under the a\u2013t graph is the change in velocity</b>. From 0 to 10 s: ' + num(a) + ' \u00d7 10 = <b>' + num(f.dv) + ' m/s</b>, so v changes from ' + num(u) + ' to ' + num(f.vT) + ' m/s.');
+    if (dt) { var st = steps(p, f, dt); S.push(st.s); V.push(st.v); A.push(st.a); }
+    return { s: S, v: V, a: A, facts: f };
+  }
+
+  // Plain-word shape of the s–t graph, segment by segment (follows the phases of motion)
+  function segWords(dir, kind) {
+    return 'slopes ' + (dir > 0 ? 'upwards' : 'downwards') + ', getting ' + (kind === 'speeding' ? 'steeper' : 'less steep');
+  }
+  function shapeS(p, f) {
+    var ph = f.phases, u = p.u, a = p.a;
+    if (f.shape === 'flat') return 'a horizontal (flat) line';
+    if (f.shape === 'line') return 'a straight line sloping ' + (u > 0 ? 'upwards' : 'downwards') + ' (same steepness all the way)';
+    if (u === 0) return 'a curve that starts flat at t = 0, then ' + segWords(ph[0].dir, 'speeding');
+    if (ph.length === 2) return 'a curve that ' + segWords(ph[0].dir, 'slowing') + ', is flat for an instant at t ' + eqn(f.turn) + ' s (the ' + (a < 0 ? 'top' : 'bottom') + ' of the curve), then ' + segWords(ph[1].dir, 'speeding');
+    if (ph[0].kind === 'slowing' && f.turn !== null) return 'a curve that ' + segWords(ph[0].dir, 'slowing') + ', until it is flat at t = 10 s';
+    return 'a curve that ' + segWords(ph[0].dir, ph[0].kind);
+  }
+  function shapeV(p, f) {
+    var u = p.u, a = p.a;
+    if (a === 0) return 'a horizontal line ' + (u > 0 ? 'above the time axis' : u < 0 ? 'below the time axis' : 'lying on the time axis');
+    var w = 'a straight line sloping ' + (a > 0 ? 'upwards' : 'downwards');
+    if (f.turn !== null && f.turn < T - EPS) return w + ', crossing the time axis at t ' + eqn(f.turn) + ' s';
+    if (u === 0) return w + ', starting on the time axis';
+    return w + ', ' + (u > 0 ? 'above' : 'below') + ' the time axis' + (f.turn !== null ? ' until it touches the axis at t = 10 s' : '');
+  }
+
+  // Equal-time-step reasoning chains (owner's Sec 3 style)
+  var CHAIN = {
+    'up-bigger': '<b>upward steps getting bigger</b> \u2192 increasing positive gradient \u2192 increasing positive rate of change of displacement \u2192 <b>increasing positive velocity</b> (steeper; speeding up in the positive direction)',
+    'up-smaller': '<b>upward steps getting smaller</b> \u2192 decreasing positive gradient \u2192 decreasing positive rate of change of displacement \u2192 <b>decreasing positive velocity</b> (less steep; slowing down)',
+    'down-bigger': '<b>downward steps getting bigger</b> \u2192 increasing negative gradient \u2192 increasing negative rate of change of displacement \u2192 <b>increasing negative velocity</b> (steeper; speeding up in the negative direction)',
+    'down-smaller': '<b>downward steps getting smaller</b> \u2192 decreasing negative gradient \u2192 decreasing negative rate of change of displacement \u2192 <b>decreasing negative velocity</b> (less steep; slowing down)',
+    'up-equal': '<b>same size steps</b>, all upward \u2192 constant gradient \u2192 <b>constant velocity</b>, in the positive direction',
+    'down-equal': '<b>same size steps</b>, all downward \u2192 constant gradient \u2192 <b>constant velocity</b>, in the negative direction (steady speed)',
+    'flat': '<b>no rise or drop</b> (flat steps) \u2192 zero gradient \u2192 zero rate of change of displacement \u2192 <b>zero velocity</b> (at rest)'
+  };
+  function sLabel(dir, kind) {
+    if (kind === 'rest') return 'flat';
+    return (dir > 0 ? 'up-' : 'down-') + (kind === 'speeding' ? 'bigger' : kind === 'slowing' ? 'smaller' : 'equal');
+  }
+  function steps(p, f, dt) {
+    var a = p.a, u = p.u, ph = f.phases, dv = clean(a * dt), out = {};
+    var head = 'Equal time steps of \u0394t = ' + num(dt) + ' s: ';
+    var labs = ph.map(function (q) { return sLabel(q.dir, q.kind); });
+    f.stepLabels = labs;
+    if (labs.length === 2) out.s = head + 'first, ' + CHAIN[labs[0]] + '. The steps shrink to zero and <b>switch from ' + (labs[0].indexOf('up') === 0 ? 'upward to downward' : 'downward to upward') + '</b> around t ' + eqn(f.turn) + ' s, the turning point. Then, ' + CHAIN[labs[1]] + '.';
+    else out.s = head + CHAIN[labs[0]] + (u === 0 && a !== 0 ? ', starting from zero (at rest at t = 0)' : '') + '.';
+    if (a === 0) out.v = head + '<b>no rise or drop</b> \u2192 zero gradient \u2192 zero rate of change of velocity \u2192 <b>zero acceleration</b> (velocity stays constant).';
+    else {
+      out.v = head + '<b>same size steps</b>, all ' + (a > 0 ? 'upward' : 'downward') + ' (each ' + (a > 0 ? 'rise' : 'drop') + ' is a \u00d7 \u0394t = ' + num(dv) + ' m/s) \u2192 constant gradient \u2192 <b>constant acceleration</b>, in the ' + dirWord(a) + ' direction.';
+      if (u * a < 0) out.v += ' ' + (u < 0 ? 'Below the time axis, each upward step makes v less negative, so the <b>speed decreases</b>.' : 'Above the time axis, each downward step makes v smaller, so the <b>speed decreases</b>.');
+    }
+    out.a = head + 'the steps are <b>flat</b> (no rise or drop), so the acceleration does not change. ' + (a === 0 ? 'Each step has zero area, matching the zero rise on the v\u2013t graph.' : 'The area of each step, a \u00d7 \u0394t = ' + num(dv) + ' m/s, equals each ' + (a > 0 ? 'rise' : 'drop') + ' on the v\u2013t graph.');
+    return out;
+  }
+
+  // Live "at time t" lines
+  function live(p, t) {
+    var s = clean(sAt(p, t)), v = clean(vAt(p, t)), a = p.a, state;
+    if (Math.abs(v) < 1e-6) state = a !== 0 ? 'momentarily at rest' : 'at rest';
+    else if (a === 0) state = 'constant speed';
+    else state = (v * a > 0) ? 'speeding up' : 'slowing down';
+    return {
+      state: state,
+      s: 'At t = ' + num(t, 1) + ' s: s = ' + num(s, 1) + ' m; gradient (v) = ' + num(v, 1) + ' m/s.',
+      v: 'At t = ' + num(t, 1) + ' s: v = ' + num(v, 1) + ' m/s, speed ' + num(Math.abs(v), 1) + ' m/s (' + state + '). Shaded area = ' + num(s - p.s0, 1) + ' m.',
+      a: 'At t = ' + num(t, 1) + ' s: a = ' + num(a, 1) + ' m/s\u00b2. Shaded area = change in v = ' + num(a * t, 1) + ' m/s.'
+    };
+  }
+  return { T: T, eqn: eqn, sAt: sAt, vAt: vAt, facts: facts, describe: describe, live: live, num: num };
+})();
+if (typeof module !== 'undefined') module.exports = KG;
+// END PHYSICS
+(function () {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg', T = KG.T, num = KG.num;
+  var $ = function (id) { return document.getElementById(id); };
+  var C = { s: '#145A5F', v: '#A9581A', a: '#6A3D9A', nv: '#0E3440', mu: '#56666B', grid: '#ECE6DA', axis: '#0E3440', warn: '#C2410C' };
+  var state = { s0: -10, u: 8, a: -2, t: 0, playing: false, auto: false, tan: true, area: true, steps: 0 };
+  var FIXED = { s: 50, v: 20, a: 5 };
+
+  function el(tag, attrs, parent, text) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  // viewBox width follows the real width (so labels stay readable on phones), capped on desktop
+  function fitW(svg, max) { var w = svg.parentNode.clientWidth; return Math.max(300, Math.min(max, Math.round(w || max))); }
+  function niceCeil(x, list) { for (var i = 0; i < list.length; i++) if (list[i] >= x) return list[i]; return list[list.length - 1]; }
+  function tickStep(R) { var c = [1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200]; for (var i = 0; i < c.length; i++) if (R / c[i] <= 4) return c[i]; return 500; }
+  function ranges() {
+    if (!state.auto) return FIXED;
+    var ms = 0, mv = 0, p = state;
+    for (var i = 0; i <= 200; i++) { var t = T * i / 200; ms = Math.max(ms, Math.abs(KG.sAt(p, t))); mv = Math.max(mv, Math.abs(KG.vAt(p, t))); }
+    return { s: niceCeil(ms * 1.08, [10, 20, 25, 40, 50, 75, 100, 150, 200, 250, 300, 350]), v: niceCeil(mv * 1.08, [5, 10, 15, 20, 25, 30, 40, 50, 60]), a: 5 };
+  }
+
+  // ---------- generic graph ----------
+  function graph(svg, o) {
+    var W = fitW(svg, 640), H = +svg.getAttribute('data-h'), L = W < 480 ? 50 : 58, R = 18, TP = 12, B = 30;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    var pw = W - L - R, ph = H - TP - B, Y = o.range;
+    var X = function (t) { return L + pw * t / T; }, Yp = function (y) { return TP + ph * (Y - y) / (2 * Y); };
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var id = svg.id;
+    var defs = el('defs', {}, svg);
+    var cp = el('clipPath', { id: id + '-clip' }, defs); el('rect', { x: L, y: TP, width: pw, height: ph }, cp);
+    var cu = el('clipPath', { id: id + '-up' }, defs); el('rect', { x: L, y: TP, width: pw, height: ph / 2 }, cu);
+    var cd = el('clipPath', { id: id + '-dn' }, defs); el('rect', { x: L, y: TP + ph / 2, width: pw, height: ph / 2 }, cd);
+    // grid + ticks
+    var st = tickStep(Y);
+    for (var y = -Math.floor(Y / st) * st; y <= Y + 1e-9; y += st) {
+      if (Math.abs(y) < 1e-9) continue;
+      el('line', { x1: L, x2: L + pw, y1: Yp(y), y2: Yp(y), stroke: C.grid, 'stroke-width': 1 }, svg);
+      el('text', { x: L - 8, y: Yp(y) + 4, 'text-anchor': 'end', 'font-size': 12, fill: C.mu }, svg, (y > 0 ? '+' : '') + num(y));
+    }
+    for (var t = 1; t <= T; t++) {
+      el('line', { x1: X(t), x2: X(t), y1: TP, y2: TP + ph, stroke: C.grid, 'stroke-width': 1 }, svg);
+      el('text', { x: X(t), y: TP + ph + 18, 'text-anchor': 'middle', 'font-size': 12, fill: C.mu }, svg, String(t));
+    }
+    el('rect', { x: L, y: TP, width: pw, height: ph, fill: 'none', stroke: '#D9D1C2' }, svg);
+    // positive / negative region labels
+    el('text', { x: L + 6, y: TP + 14, 'font-size': 11, fill: C.mu, 'font-weight': 600 }, svg, 'positive ' + o.sym);
+    el('text', { x: L + 6, y: TP + ph - 6, 'font-size': 11, fill: C.mu, 'font-weight': 600 }, svg, 'negative ' + o.sym);
+    // zero line (time axis)
+    el('line', { x1: L, x2: L + pw + 8, y1: Yp(0), y2: Yp(0), stroke: C.axis, 'stroke-width': 2 }, svg);
+    el('path', { d: 'M' + (L + pw + 10) + ' ' + Yp(0) + ' l-8 -4 v8 z', fill: C.axis }, svg);
+    el('line', { x1: L, x2: L, y1: TP, y2: TP + ph, stroke: C.axis, 'stroke-width': 1.5 }, svg);
+    el('text', { x: L - 8, y: Yp(0) + 4, 'text-anchor': 'end', 'font-size': 12, fill: C.nv, 'font-weight': 700 }, svg, '0');
+    el('text', { x: L + pw, y: TP + ph + 18, 'text-anchor': 'end', 'font-size': 12, fill: C.nv, 'font-weight': 600 }, svg, '');
+    el('text', { x: W - 2, y: Yp(0) - 8, 'text-anchor': 'end', 'font-size': 12, fill: C.nv, 'font-weight': 600 }, svg, 't / s');
+    el('text', { transform: 'translate(14 ' + (TP + ph / 2) + ') rotate(-90)', 'text-anchor': 'middle', 'font-size': 12.5, fill: o.col, 'font-weight': 700 }, svg, o.label);
+
+    // samples
+    var n = 400, pts = [];
+    for (var i = 0; i <= n; i++) { var tt = T * i / n; pts.push([tt, o.f(tt)]); }
+    var g = el('g', { 'clip-path': 'url(#' + id + '-clip)' }, svg);
+    // shaded area 0..t
+    if (o.shade && state.area && state.t > 0) {
+      var d = 'M' + X(0) + ' ' + Yp(0);
+      for (i = 0; i <= n; i++) { if (pts[i][0] > state.t) break; d += ' L' + X(pts[i][0]) + ' ' + Yp(pts[i][1]); }
+      d += ' L' + X(state.t) + ' ' + Yp(o.f(state.t)) + ' L' + X(state.t) + ' ' + Yp(0) + ' Z';
+      el('path', { d: d, fill: '#9FD3BF', opacity: 0.55, 'clip-path': 'url(#' + id + '-up)' }, g);
+      el('path', { d: d, fill: '#F4B88A', opacity: 0.6, 'clip-path': 'url(#' + id + '-dn)' }, g);
+    }
+    // curve
+    var dp = pts.map(function (q, k) { return (k ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Yp(q[1]).toFixed(1); }).join(' ');
+    el('path', { d: dp, fill: 'none', stroke: o.col, 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, g);
+    // off-scale markers
+    var off = false;
+    for (i = 1; i <= n; i++) {
+      var y0 = pts[i - 1][1], y1 = pts[i][1];
+      [Y, -Y].forEach(function (lim) {
+        var in0 = lim > 0 ? y0 <= lim : y0 >= lim, in1 = lim > 0 ? y1 <= lim : y1 >= lim;
+        if (in0 !== in1) {
+          var tc = pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * (lim - y0) / (y1 - y0), xx = X(tc), yy = Yp(lim);
+          var up = lim > 0;
+          el('path', { d: 'M' + xx + ' ' + (up ? yy - 9 : yy + 9) + ' l-7 ' + (up ? 10 : -10) + ' h14 z', fill: C.warn }, svg);
+          el('text', { x: xx + (xx > L + pw - 70 ? -10 : 10), y: up ? yy - 1 : yy + 4, 'text-anchor': xx > L + pw - 70 ? 'end' : 'start', 'font-size': 11, fill: C.warn, 'font-weight': 600 }, svg, 'off scale');
+          off = true;
+        }
+      });
+    }
+    if (o.badge) o.badge.classList.toggle('on', off);
+    // equal time steps: staircase (run then rise/drop)
+    if (state.steps) {
+      var dts = state.steps, nst = Math.round(T / dts), sg = el('g', { 'clip-path': 'url(#' + id + '-clip)' }, svg);
+      for (var k = 0; k < nst; k++) {
+        var ta = k * dts, tb = ta + dts, ya = o.f(ta), yb = o.f(tb), dy = yb - ya;
+        el('line', { x1: X(ta), y1: Yp(ya), x2: X(tb), y2: Yp(ya), stroke: '#3B4A4E', 'stroke-width': 1.6, 'stroke-dasharray': '4 3' }, sg);
+        if (Math.abs(dy) > 1e-9) {
+          el('line', { x1: X(tb), y1: Yp(ya), x2: X(tb), y2: Yp(yb), stroke: dy > 0 ? '#1E8A4C' : '#D9731F', 'stroke-width': 4, 'stroke-linecap': 'round' }, sg);
+          if (dts >= 1 && W >= 560 && Math.abs(Yp(yb) - Yp(ya)) > 4) {
+            var ym = (Yp(ya) + Yp(yb)) / 2;
+            el('text', { x: X(tb) + 4, y: ym + 4, 'font-size': 10.5, 'font-weight': 700, fill: dy > 0 ? '#1E6B3C' : '#A9581A', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, sg, (dy > 0 ? '+' : '') + num(dy, 1));
+          }
+        }
+      }
+    }
+    // extra markers (e.g. turning point)
+    (o.marks || []).forEach(function (m) {
+      if (Math.abs(m.y) > Y) return;
+      el('circle', { cx: X(m.t), cy: Yp(m.y), r: 5, fill: '#fff', stroke: C.nv, 'stroke-width': 2 }, svg);
+      var right = X(m.t) < L + pw - 120;
+      el('text', { x: X(m.t) + (right ? 9 : -9), y: Yp(m.y) + (m.y >= 0 ? -9 : 18), 'text-anchor': right ? 'start' : 'end', 'font-size': 11.5, fill: C.nv, 'font-weight': 600 }, svg, m.label);
+    });
+    // tangent
+    if (o.tangent && state.tan) {
+      var t0 = state.t, sl = o.tangent(t0), a0 = Math.max(0, t0 - 1.4), b0 = Math.min(T, t0 + 1.4);
+      el('line', { x1: X(a0), y1: Yp(o.f(t0) + sl * (a0 - t0)), x2: X(b0), y2: Yp(o.f(t0) + sl * (b0 - t0)), stroke: C.v, 'stroke-width': 2, 'stroke-dasharray': '6 4' }, g);
+    }
+    // cursor
+    var xc = X(state.t), yv = o.f(state.t);
+    el('line', { x1: xc, x2: xc, y1: TP, y2: TP + ph, stroke: C.nv, 'stroke-width': 1.5, 'stroke-dasharray': '3 3', opacity: 0.7 }, svg);
+    if (Math.abs(yv) <= Y) el('circle', { cx: xc, cy: Yp(yv), r: 6.5, fill: o.col, stroke: '#fff', 'stroke-width': 2 }, svg);
+    else el('path', { d: 'M' + xc + ' ' + (yv > 0 ? TP + 2 : TP + ph - 2) + ' l-7 ' + (yv > 0 ? 11 : -11) + ' h14 z', fill: '#fff', stroke: o.col, 'stroke-width': 2 }, svg);
+    svg.setAttribute('aria-label', o.aria);
+  }
+
+  // ---------- track ----------
+  function track(rs) {
+    var svg = $('trk'), W = fitW($('trk'), 760), H = +svg.getAttribute('data-h') || 126, L = 40, R = 40, y0 = Math.max(48, H - 68), pw = W - L - R, S = rs.s, p = state;
+    var X = function (s) { return L + pw * (s + S) / (2 * S); };
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var defs = el('defs', {}, svg);
+    [['ah-v', C.v], ['ah-a', C.a], ['ah-k', C.nv]].forEach(function (m) {
+      var mk = el('marker', { id: m[0], viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 5, markerHeight: 5, orient: 'auto-start-reverse' }, defs);
+      el('path', { d: 'M0 0 L10 5 L0 10 z', fill: m[1] }, mk);
+    });
+    el('line', { x1: L - 14, x2: L + pw + 14, y1: y0, y2: y0, stroke: C.nv, 'stroke-width': 2 }, svg);
+    var st = tickStep(S);
+    for (var s = -Math.floor(S / st) * st; s <= S + 1e-9; s += st) {
+      el('line', { x1: X(s), x2: X(s), y1: y0 - (s === 0 ? 9 : 5), y2: y0 + (s === 0 ? 9 : 5), stroke: s === 0 ? C.nv : '#9AA7A9', 'stroke-width': s === 0 ? 2.5 : 1 }, svg);
+      el('text', { x: X(s), y: y0 + 22, 'text-anchor': 'middle', 'font-size': 11, fill: s === 0 ? C.nv : C.mu, 'font-weight': s === 0 ? 700 : 400 }, svg, (s > 0 ? '+' : '') + num(s));
+    }
+    el('text', { x: X(0), y: y0 + 36, 'text-anchor': 'middle', 'font-size': 11, fill: C.nv }, svg, 'reference point (s = 0)');
+    el('text', { x: L - 14, y: H - 6, 'text-anchor': 'start', 'font-size': 11, fill: C.mu }, svg, 's / m');
+    el('line', { x1: W - 120, x2: W - 14, y1: H - 10, y2: H - 10, stroke: C.nv, 'stroke-width': 1.5, 'marker-end': 'url(#ah-k)' }, svg);
+    el('text', { x: W - 126, y: H - 6, 'text-anchor': 'end', 'font-size': 11.5, fill: C.nv, 'font-weight': 600 }, svg, 'positive direction');
+    // 1 s dots (motion map)
+    for (var k = 0; k <= Math.floor(p.t + 1e-9); k++) {
+      var sk = KG.sAt(p, k); if (Math.abs(sk) > S) continue;
+      el('circle', { cx: X(sk), cy: y0, r: 4, fill: '#9DB3B5', opacity: 0.9 }, svg);
+    }
+    var sNow = KG.sAt(p, p.t), vNow = KG.vAt(p, p.t);
+    if (Math.abs(sNow) <= S) {
+      var x = X(sNow);
+      el('circle', { cx: x, cy: y0, r: 10, fill: C.s, stroke: '#fff', 'stroke-width': 2.5 }, svg);
+      var kv = (W < 500 ? 80 : 130) / 20, ka = (W < 500 ? 45 : 70) / 5;
+      if (Math.abs(vNow) > 0.05) {
+        el('line', { x1: x, y1: y0 - 24, x2: x + vNow * kv, y2: y0 - 24, stroke: C.v, 'stroke-width': 3.5, 'marker-end': 'url(#ah-v)' }, svg);
+        el('text', { x: x + vNow * kv + (vNow > 0 ? 8 : -8), y: y0 - 20, 'text-anchor': vNow > 0 ? 'start' : 'end', 'font-size': 12, fill: C.v, 'font-weight': 700 }, svg, 'v');
+      } else el('text', { x: x, y: y0 - 20, 'text-anchor': 'middle', 'font-size': 11.5, fill: C.v, 'font-weight': 700 }, svg, 'v = 0');
+      if (Math.abs(p.a) > 0) {
+        el('line', { x1: x, y1: y0 - 40, x2: x + p.a * ka, y2: y0 - 40, stroke: C.a, 'stroke-width': 3, 'marker-end': 'url(#ah-a)' }, svg);
+        el('text', { x: x + p.a * ka + (p.a > 0 ? 8 : -8), y: y0 - 36, 'text-anchor': p.a > 0 ? 'start' : 'end', 'font-size': 12, fill: C.a, 'font-weight': 700 }, svg, 'a');
+      } else el('text', { x: x, y: y0 - 36, 'text-anchor': 'middle', 'font-size': 11.5, fill: C.a, 'font-weight': 700 }, svg, 'a = 0');
+    } else {
+      var edge = sNow > 0 ? L + pw + 14 : L - 14;
+      el('path', { d: 'M' + edge + ' ' + y0 + ' l' + (sNow > 0 ? -12 : 12) + ' -8 v16 z', fill: C.warn }, svg);
+      el('text', { x: sNow > 0 ? edge - 16 : edge + 16, y: y0 - 12, 'text-anchor': sNow > 0 ? 'end' : 'start', 'font-size': 11.5, fill: C.warn, 'font-weight': 600 }, svg, 'off the track (s = ' + num(sNow, 1) + ' m)');
+    }
+    svg.setAttribute('aria-label', 'At t = ' + num(p.t, 1) + ' s the object is at s = ' + num(sNow, 1) + ' m, moving with v = ' + num(vNow, 1) + ' m/s.');
+  }
+
+  // ---------- descriptions ----------
+  var lastKey = '';
+  function fillList(id, items) { $(id).innerHTML = items.map(function (h) { return (/^Equal time steps/.test(h) ? '<li class="steps">' : '<li>') + h + '</li>'; }).join(''); }
+  function texts() {
+    var key = state.s0 + '|' + state.u + '|' + state.a + '|' + state.steps;
+    if (key !== lastKey) {
+      lastKey = key;
+      var d = KG.describe(state, state.steps);
+      fillList('d-s', d.s); fillList('d-v', d.v); fillList('d-a', d.a);
+    }
+    var L = KG.live(state, state.t);
+    $('l-s').textContent = L.s; $('l-v').textContent = L.v; $('l-a').textContent = L.a;
+  }
+
+  function render() {
+    var p = state, rs = ranges(), f = KG.facts(p);
+    var sMarks = [], vMarks = [];
+    if (f.turn !== null) {
+      sMarks.push({ t: f.turn, y: f.sTurn, label: 'turning point (v = 0)' });
+      vMarks.push({ t: f.turn, y: 0, label: 'v = 0: reverses' });
+    }
+    f.sZeros.forEach(function (t) { if (f.turn === null || Math.abs(t - f.turn) > 0.3) sMarks.push({ t: t, y: 0, label: '' }); });
+    graph($('g-s'), { range: rs.s, f: function (t) { return KG.sAt(p, t); }, col: C.s, label: 's / m', sym: 's', badge: $('b-s'), marks: sMarks,
+      tangent: function (t) { return KG.vAt(p, t); }, aria: 'Displacement–time graph. ' + $('d-s').textContent });
+    graph($('g-v'), { range: rs.v, f: function (t) { return KG.vAt(p, t); }, col: C.v, label: 'v / m s⁻¹', sym: 'v', badge: $('b-v'), marks: vMarks, shade: true,
+      aria: 'Velocity–time graph. ' + $('d-v').textContent });
+    graph($('g-a'), { range: rs.a, f: function () { return p.a; }, col: C.a, label: 'a / m s⁻²', sym: 'a', shade: true,
+      aria: 'Acceleration–time graph. ' + $('d-a').textContent });
+    track(rs);
+  }
+
+  function fmtSlider(id) {
+    var unit = { s0: ' m', u: ' m/s', a: ' m/s²' }[id], v = state[id];
+    var txt = (v > 0 ? '+' : '') + num(v) + unit;
+    $(id + '-o').textContent = txt; $(id).setAttribute('aria-valuetext', txt);
+  }
+  function update() { ['s0', 'u', 'a'].forEach(fmtSlider); texts(); render(); }
+  function setT(t) {
+    state.t = Math.max(0, Math.min(T, t));
+    $('t').value = state.t; $('t-o').textContent = 't = ' + num(state.t, 1).replace(/^(\d+)$/, '$1.0') + ' s';
+    $('t').setAttribute('aria-valuetext', num(state.t, 1) + ' seconds');
+    texts(); render();
+  }
+
+  ['s0', 'u', 'a'].forEach(function (id) {
+    $(id).addEventListener('input', function () { state[id] = Number($(id).value); update(); });
+  });
+  $('t').addEventListener('input', function () { stop(); setT(Number($('t').value)); });
+  function stepsChanged() { state.steps = $('steps').checked ? Number($('dt').value) : 0; $('dt').disabled = !$('steps').checked; texts(); render(); }
+  $('steps').addEventListener('change', stepsChanged);
+  $('dt').addEventListener('change', stepsChanged);
+  $('auto').addEventListener('change', function () { state.auto = $('auto').checked; render(); });
+  $('tan').addEventListener('change', function () { state.tan = $('tan').checked; render(); });
+  $('area').addEventListener('change', function () { state.area = $('area').checked; render(); });
+  document.querySelectorAll('[data-p]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var v = b.getAttribute('data-p').split(',').map(Number);
+      state.s0 = v[0]; state.u = v[1]; state.a = v[2];
+      $('s0').value = v[0]; $('u').value = v[1]; $('a').value = v[2];
+      update();
+    });
+  });
+  var raf = null, last = 0;
+  function frame(ts) {
+    if (!state.playing) return;
+    var dt = last ? (ts - last) / 1000 : 0; last = ts;
+    var nt = state.t + dt;
+    if (nt >= T) { setT(T); stop(); return; }
+    setT(nt); raf = requestAnimationFrame(frame);
+  }
+  function stop() { state.playing = false; last = 0; if (raf) cancelAnimationFrame(raf); $('play').textContent = '▶ Play'; $('play').setAttribute('aria-pressed', 'false'); }
+  $('play').addEventListener('click', function () {
+    if (state.playing) { stop(); return; }
+    if (state.t >= T - 1e-6) setT(0);
+    state.playing = true; last = 0; $('play').textContent = '❚❚ Pause'; $('play').setAttribute('aria-pressed', 'true');
+    raf = requestAnimationFrame(frame);
+  });
+  $('reset').addEventListener('click', function () { stop(); setT(0); });
+
+  // allow ?s0=..&u=..&a=..&t=..&auto=1 for sharing a setting
+  var q = new URLSearchParams(location.search);
+  ['s0', 'u', 'a'].forEach(function (k) {
+    if (q.has(k)) { var v = Number(q.get(k)); var el2 = $(k); if (isFinite(v)) { v = Math.max(+el2.min, Math.min(+el2.max, Math.round(v * 2) / 2)); state[k] = v; el2.value = v; } }
+  });
+  if (q.get('auto') === '1') { state.auto = true; $('auto').checked = true; }
+  if (q.has('steps') && ['0.5', '1', '2'].indexOf(q.get('steps')) >= 0) { $('steps').checked = true; $('dt').value = q.get('steps'); }
+  state.steps = $('steps').checked ? Number($('dt').value) : 0; $('dt').disabled = !$('steps').checked;
+  // ---------- embed mode ----------
+  function setupEmbed() {
+    document.body.classList.add('embed');
+    var wrap = document.querySelector('.wrap'), grid = document.createElement('div'), left = document.createElement('div'), right = document.createElement('div'), tabs = document.createElement('div');
+    grid.className = 'emb-grid'; left.className = 'emb-left'; right.className = 'emb-right card';
+    tabs.className = 'emb-tabs'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Graph descriptions');
+    right.appendChild(tabs);
+    left.appendChild(document.querySelector('.track'));
+    var NAMES = { s: 's\u2013t', v: 'v\u2013t', a: 'a\u2013t' }, keys = ['s', 'v', 'a'];
+    keys.forEach(function (k) {
+      var row = document.querySelector('.row.' + k), plot = row.querySelector('.plot'), desc = row.querySelector('.desc');
+      var card = document.createElement('section');
+      card.className = 'card emb-plot ' + k; card.setAttribute('aria-label', row.getAttribute('aria-label'));
+      card.appendChild(plot); left.appendChild(card);
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'tab'; b.id = 'tab-' + k; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'pan-' + k);
+      b.textContent = NAMES[k] + ' graph';
+      b.addEventListener('click', function () { selectTab(k); });
+      b.addEventListener('keydown', function (e) {
+        var i = keys.indexOf(k);
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { var nk = keys[(i + (e.key === 'ArrowRight' ? 1 : 2)) % 3]; selectTab(nk); $('tab-' + nk).focus(); e.preventDefault(); }
+      });
+      tabs.appendChild(b);
+      desc.id = 'pan-' + k; desc.classList.add(k); desc.setAttribute('role', 'tabpanel'); desc.setAttribute('aria-labelledby', 'tab-' + k); desc.tabIndex = 0;
+      right.appendChild(desc);
+      card.addEventListener('click', function () { selectTab(k); });
+      row.parentNode.removeChild(row);
+    });
+    var full = document.createElement('a');
+    var u2 = new URL(location.href); u2.searchParams.delete('embed');
+    full.href = u2.href; full.target = '_blank'; full.rel = 'noopener'; full.className = 'full'; full.textContent = 'Full page \u2197';
+    tabs.appendChild(full);
+    grid.appendChild(left); grid.appendChild(right);
+    wrap.insertBefore(grid, document.querySelector('details.note'));
+    $('g-s').setAttribute('data-h', 146); $('g-v').setAttribute('data-h', 146); $('g-a').setAttribute('data-h', 96); $('trk').setAttribute('data-h', 110);
+    // examples as a compact drop-down
+    var sel = document.createElement('select'), lab = document.createElement('label');
+    sel.setAttribute('aria-label', 'Example settings');
+    sel.innerHTML = '<option value="">Examples\u2026</option>';
+    document.querySelectorAll('[data-p]').forEach(function (b) { var o = document.createElement('option'); o.value = b.getAttribute('data-p'); o.textContent = b.textContent; sel.appendChild(o); });
+    sel.addEventListener('change', function () { var b = document.querySelector('[data-p="' + sel.value + '"]'); if (b) b.click(); sel.value = ''; });
+    lab.appendChild(sel); document.querySelector('.opts').appendChild(lab);
+    selectTab('s');
+  }
+  function selectTab(k) {
+    ['s', 'v', 'a'].forEach(function (j) {
+      var on = j === k, t = $('tab-' + j);
+      t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1;
+      $('pan-' + j).hidden = !on;
+    });
+  }
+  if (q.get('embed') === '1') setupEmbed();
+
+  var rt = null;
+  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(render, 80); });
+  update();
+  setT(q.has('t') && isFinite(+q.get('t')) ? +q.get('t') : 0);
+})();
+</script>
+</body>
+</html>
