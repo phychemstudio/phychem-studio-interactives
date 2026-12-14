@@ -121,7 +121,7 @@ body.embed .graph{margin-top:8px}
 
 <details class="card note">
  <summary>Teaching note</summary>
- <p>The p.d. across the resistor is the difference between the potentials of its two contacts (left contact V, right contact 0 V). By Ohm&rsquo;s law, I = V / R: a larger p.d. gives a larger current, and a larger resistance gives a smaller current.</p>
+ <p>The p.d. across the resistor is the difference between the potentials of its two contacts (left contact V, right contact 0 V). Resistance is defined by R = V / I, so I = V / R: a larger p.d. gives a larger current, and a larger resistance gives a smaller current. For this resistor R stays constant as V changes (Ohm&rsquo;s law), so I is proportional to V.</p>
  <p>Current is the rate of flow of charge. Each ball represents the same fixed amount of charge, and the number of balls passing any cross-section each second is proportional to I (3 balls per second for each ampere, capped at 12 balls per second above 4.0 A). With V = 0, nothing flows.</p>
  <p>The current is the same at every cross-section of the resistor. In the narrow part the balls squeeze into fewer lanes and move faster, but the same number pass each second as at the wide ends.</p>
  <p>A larger resistance is drawn as a narrower restriction. Conventional current is opposite to electron flow: the conventional current arrow always points from high to low potential (left to right), whichever flow is shown.</p>
@@ -274,7 +274,11 @@ body.embed .graph{margin-top:8px}
 
     // ---- metal contacts ----
     drawContact(62, 108); drawContact(830, 108);
-    txt('V = ' + fmtV(st.V) + ' V', 116, CY - 8, 26, 700, '#0E2230');
+    // left-contact label: shrink the font if needed so it always fits inside the contact (width 108, 8 units padding each side)
+    var vLab = 'V = ' + fmtV(st.V) + ' V', vSize = 26;
+    g.font = '700 ' + vSize + 'px ' + FONT;
+    while (g.measureText(vLab).width > 108 - 16 && vSize > 10) { vSize -= 0.5; g.font = '700 ' + vSize + 'px ' + FONT; }
+    txt(vLab, 116, CY - 8, vSize, 700, '#0E2230');
     txt('left contact', 116, CY + 26, 16, 500, '#1F2A2E');
     txt('0 V', 884, CY - 8, 26, 700, '#0E2230');
     txt('right contact', 884, CY + 26, 16, 500, '#1F2A2E');
