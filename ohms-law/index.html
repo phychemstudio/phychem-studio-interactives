@@ -51,6 +51,9 @@ button:hover:not(:disabled){background:var(--mt2)}
 .opts button{margin-left:auto}
 .graph{margin-top:12px;padding:8px 10px 4px}
 .graph[hidden]{display:none}
+.gnote{margin:6px 8px 4px;font-size:13.5px;line-height:1.45;color:var(--ink)}
+.gpoint{font-weight:600;color:var(--nv);font-variant-numeric:tabular-nums}
+body.embed .gnote{font-size:12px;margin:4px 6px 2px}
 #iv{display:block;width:100%;height:auto;aspect-ratio:100/62}
 details.note{margin-top:14px;padding:10px 18px}
 details.note summary{cursor:pointer;font-weight:600;color:var(--nv)}
@@ -87,7 +90,9 @@ body.embed .graph{margin-top:8px}
    <canvas id="scene" width="1000" height="660" role="img" aria-label="Resistor drawn as a channel that narrows in the middle, with charges flowing through it"></canvas>
   </section>
   <section class="card graph" id="graphcard" aria-label="Current against potential difference graph" hidden>
-   <canvas id="iv" width="1000" height="620" role="img" aria-label="Graph of current I against potential difference V"></canvas>
+   <canvas id="iv" width="1000" height="620" role="img" aria-label="Graph of current I against potential difference V, a straight line through the origin (R constant)"></canvas>
+   <p class="gnote" id="gnote">Resistance is R = V / I at a point on the graph, not the gradient (or 1/gradient) of the graph. For this resistor the line is straight through the origin, so V / I gives the same value at every point.</p>
+   <p class="gnote gpoint" id="gpoint"></p>
   </section>
  </div>
 
@@ -125,7 +130,7 @@ body.embed .graph{margin-top:8px}
  <p>Current is the rate of flow of charge. Each ball represents the same fixed amount of charge, and the number of balls passing any cross-section each second is proportional to I (10 balls per second for each ampere, capped at 60 balls per second above 6.0 A). With V = 0, nothing flows.</p>
  <p>The current is the same at every cross-section of the resistor. In the narrow part the balls squeeze into fewer lanes and move faster, but the same number pass each second as at the wide ends.</p>
  <p>A larger resistance is drawn as a narrower restriction. Conventional current is opposite to electron flow: the conventional current arrow always points from high to low potential (left to right), whichever flow is shown.</p>
- <p>On the I&ndash;V graph the line is straight through the origin, with gradient = 1 / R.</p>
+ <p>On the I&ndash;V graph the line is a straight line through the origin (R constant).</p>
 </details>
 <p class="foot">Each ball represents a fixed amount of charge (0.1 C), and the flow rate is 10 balls per second per ampere (capped at 60 balls per second above 6.0 A), the same at every cross-section. The colour shows the potential, from the left contact (V) to the right contact (0 V). PhyChem Studio.</p>
 </div>
@@ -320,10 +325,11 @@ body.embed .graph{margin-top:8px}
     gg.textAlign = 'center'; gg.fillStyle = '#0E3440'; gg.font = '600 26px ' + FONT; gg.fillText('potential difference V / V', (L + Rt) / 2, B + 44);
     gg.save(); gg.translate(34, (T + B) / 2); gg.rotate(-Math.PI / 2); gg.fillText('current I / A', 0, 0); gg.restore();
     gg.strokeStyle = '#6A3D9A'; gg.lineWidth = 4; gg.beginPath(); gg.moveTo(X(0), Y(0)); gg.lineTo(X(12), Y(12 / st.R)); gg.stroke();
-    var lab = 'R = ' + st.R + ' Ω, gradient = 1/R' + (topI < 12 ? '  (I axis scaled to ' + topI + ' A)' : '');
-    gg.font = '600 24px ' + FONT; var lw = gg.measureText(lab).width;
-    gg.fillStyle = 'rgba(255,255,255,0.85)'; gg.fillRect(L + 16, T + 6, lw + 12, 32);
-    gg.fillStyle = '#6A3D9A'; gg.textAlign = 'left'; gg.textBaseline = 'top'; gg.fillText(lab, L + 22, T + 10);
+    var lines = ['straight line through the origin (R constant)']; if (topI < 12) lines.push('(I axis scaled to ' + topI + ' A)');
+    gg.font = '600 24px ' + FONT; var lw = Math.max.apply(null, lines.map(function (t) { return gg.measureText(t).width; }));
+    gg.fillStyle = 'rgba(255,255,255,0.85)'; gg.fillRect(L + 16, T + 6, lw + 12, 30 * lines.length + 2);
+    gg.fillStyle = '#6A3D9A'; gg.textAlign = 'left'; gg.textBaseline = 'top';
+    lines.forEach(function (t, n) { gg.fillText(t, L + 22, T + 10 + 30 * n); });
     var I = I_of();
     gg.strokeStyle = '#C2410C'; gg.setLineDash([6, 6]); gg.lineWidth = 2;
     gg.beginPath(); gg.moveTo(X(st.V), B); gg.lineTo(X(st.V), Y(I)); gg.lineTo(L, Y(I)); gg.stroke(); gg.setLineDash([]);
@@ -367,7 +373,13 @@ body.embed .graph{margin-top:8px}
   }
 
   /* ---------- UI ---------- */
+  function updateGraphNote() {
+    var I = I_of(), el = $('gpoint');
+    if (st.V === 0) { el.textContent = 'At V = 0 there is no current, so V / I is not defined at this point.'; return; }
+    el.textContent = 'At this point: V / I = ' + fmtV(st.V) + ' V / ' + sig3(I) + ' A = ' + st.R + ' \u03A9';
+  }
   function updateText() {
+    updateGraphNote();
     var I = I_of();
     $('V-o').textContent = fmtV(st.V) + ' V'; $('R-o').textContent = st.R + ' \u03A9';
     $('I-o').textContent = sig3(I) + ' A';
