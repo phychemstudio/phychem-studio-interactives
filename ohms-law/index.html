@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ohm's law: V = IR (potential difference, current and resistance) | PhyChem Studio</title>
+<meta name="description" content="Interactive O Level Ohm's law scene: a resistor as a channel that narrows, with charge flowing according to I = V / R. PhyChem Studio.">
+<style>
+:root{--iv:#FAF6EE;--card:#FFFFFF;--nv:#0E3440;--tl:#145A5F;--mt:#D6EFE4;--mt2:#EAF6F0;--am:#E0893A;--am-d:#A9581A;--pu:#6A3D9A;
+--ink:#1F2A2E;--mu:#56666B;--ln:#E4DDD0;
+--ser:"Fraunces",Georgia,"Times New Roman",serif;--san:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--iv);color:var(--ink);font:400 15px/1.5 var(--san)}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 16px 28px}
+h1{font:600 clamp(22px,3.2vw,30px)/1.15 var(--ser);color:var(--nv);margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--mu);margin:0 0 14px;font-size:14px}
+.sub b{color:var(--nv)}
+:focus-visible{outline:3px solid var(--am);outline-offset:2px;border-radius:6px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;box-shadow:0 1px 3px rgba(14,52,64,.05)}
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:14px;align-items:start}
+.left,.right{min-width:0}
+.scene-card{padding:8px}
+#scene{display:block;width:100%;height:auto;aspect-ratio:100/66}
+.controls{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.iread{text-align:center;padding:8px 12px;border-radius:12px;background:var(--mt2);border:1px solid #CFE6DB}
+.iread .lab{display:block;font-size:13px;font-weight:600;color:var(--tl)}
+.iread output{display:block;font:700 clamp(34px,5vw,46px)/1.15 var(--san);font-variant-numeric:tabular-nums;color:var(--nv)}
+.iread .sub2{display:block;font-size:12px;color:var(--mu)}
+.capnote{margin:-4px 0 0;font-size:13px;text-align:center;color:#9B2C1A;font-weight:600}
+.capnote[hidden]{display:none}
+.eq{font:600 clamp(15px,1.9vw,19px)/1.4 var(--san);text-align:center;color:var(--nv);font-variant-numeric:tabular-nums;padding:2px 0}
+.ctl label{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;color:var(--nv);font-size:14px;margin-bottom:4px;gap:8px}
+.ctl output{font:600 15px var(--san);font-variant-numeric:tabular-nums;color:var(--ink);background:var(--mt2);border-radius:999px;padding:1px 10px;min-width:72px;text-align:right}
+.ctl.v output{color:var(--am-d)} .ctl.r output{color:var(--pu)}
+.ctl .ends{display:flex;justify-content:space-between;font-size:11px;color:var(--mu);margin-top:-2px}
+input[type=range]{width:100%;height:28px;margin:0;cursor:pointer;background:transparent;accent-color:var(--am-d)}
+#R{accent-color:var(--pu)}
+.segwrap .seglab{font-weight:600;color:var(--nv);font-size:14px;margin-bottom:4px}
+.seg{display:flex;border:1.5px solid var(--nv);border-radius:999px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;min-height:36px;padding:4px 8px}
+.seg button[aria-pressed=true]{background:var(--nv);color:#fff}
+.seg button[data-flow=electron][aria-pressed=true]{background:#1F5FA8}
+.note-opp{margin:6px 0 0;font-size:13px;color:var(--ink)}
+.note-opp b{color:var(--nv)}
+button{font:600 13px var(--san);border-radius:999px;border:1.5px solid var(--nv);background:transparent;color:var(--nv);padding:6px 14px;cursor:pointer;min-height:34px}
+button:hover:not(:disabled){background:var(--mt2)}
+.opts{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;border-top:1px solid var(--ln);padding-top:10px;font-size:13px}
+.opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.opts input{width:16px;height:16px;accent-color:var(--tl)}
+.opts button{margin-left:auto}
+.graph{margin-top:12px;padding:8px 10px 4px}
+.graph[hidden]{display:none}
+#iv{display:block;width:100%;height:auto;aspect-ratio:100/62}
+details.note{margin-top:14px;padding:10px 18px}
+details.note summary{cursor:pointer;font-weight:600;color:var(--nv)}
+details.note p,details.note li{font-size:14px}
+.foot{font-size:12px;color:var(--mu);margin-top:10px}
+@media (max-width:860px){ .layout{grid-template-columns:1fr} }
+@media (max-width:560px){ .wrap{padding:10px 10px 20px} .controls{padding:12px 14px} }
+/* ---------- embed mode (?embed=1): compact, for an iframe about 700-900 px wide ---------- */
+body.embed .wrap{max-width:none;padding:6px}
+body.embed h1,body.embed .sub,body.embed details.note,body.embed .foot{display:none}
+body.embed .layout{grid-template-columns:minmax(0,1.2fr) minmax(280px,1fr);gap:8px}
+body.embed .card{border-radius:10px}
+body.embed .scene-card{padding:4px}
+body.embed .controls{padding:8px 12px;gap:8px}
+body.embed .ctl label{font-size:13px;margin-bottom:2px}
+body.embed .ctl .ends{display:none}
+body.embed input[type=range]{height:22px}
+body.embed button{min-height:30px;padding:3px 12px;font-size:12.5px}
+body.embed .seg button{min-height:30px}
+body.embed .opts{padding-top:6px}
+body.embed .iread output{font-size:34px}
+body.embed .graph{margin-top:8px}
+@media (max-width:760px){ body.embed .layout{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Ohm&rsquo;s law: V = IR</h1>
+<p class="sub">The potential difference (p.d.) across the resistor and its resistance set the current: <b>I = V / R</b>. Current is the <b>rate of flow of charge</b>, so watch how many charges pass each second.</p>
+
+<div class="layout">
+ <div class="left">
+  <section class="card scene-card" aria-label="Resistor scene">
+   <canvas id="scene" width="1000" height="660" role="img" aria-label="Resistor drawn as a channel that narrows in the middle, with charges flowing through it"></canvas>
+  </section>
+  <section class="card graph" id="graphcard" aria-label="Current against potential difference graph" hidden>
+   <canvas id="iv" width="1000" height="620" role="img" aria-label="Graph of current I against potential difference V"></canvas>
+  </section>
+ </div>
+
+ <div class="right">
+  <section class="card controls" aria-label="Controls">
+   <div class="iread"><span class="lab">Current I = V / R</span><output id="I-o">0.500 A</output><span class="sub2">current = rate of flow of charge</span></div>
+   <div class="eq" id="eq" aria-live="polite">I = V / R = 6.0 V / 12 &Omega; = 0.500 A</div>
+   <p class="capnote" id="capnote" hidden>Animation capped above 4.0 A: the balls are shown at 12 per second so the flow does not become a blur. The value of I is exact.</p>
+   <div class="ctl v"><label for="V">Potential difference (p.d.) V across the resistor <output id="V-o" for="V">6.0 V</output></label>
+    <input type="range" id="V" min="0" max="12" step="0.5" value="6">
+    <div class="ends"><span>0 V</span><span>6 V</span><span>12 V</span></div></div>
+   <div class="ctl r"><label for="R">Resistance R <output id="R-o" for="R">12 &Omega;</output></label>
+    <input type="range" id="R" min="1" max="50" step="1" value="12">
+    <div class="ends"><span>1 &Omega;</span><span>25 &Omega;</span><span>50 &Omega;</span></div></div>
+   <div class="segwrap">
+    <div class="seglab" id="flowlab">Show the flow as</div>
+    <div class="seg" role="group" aria-labelledby="flowlab">
+     <button type="button" id="f-conv" data-flow="conventional" aria-pressed="true">Conventional current</button>
+     <button type="button" id="f-elec" data-flow="electron" aria-pressed="false">Electron flow</button>
+    </div>
+    <p class="note-opp"><b>Conventional current is opposite to electron flow.</b> <span id="flowdesc">Conventional current: positive charge (+) from high to low potential, left to right.</span></p>
+   </div>
+   <div class="opts">
+    <label><input type="checkbox" id="showg"> Show I&ndash;V graph</label>
+    <label><input type="checkbox" id="pause"> Pause motion</label>
+    <button type="button" id="reset">Reset</button>
+   </div>
+  </section>
+ </div>
+</div>
+
+<details class="card note">
+ <summary>Teaching note</summary>
+ <p>The p.d. across the resistor is the difference between the potentials of its two contacts (left contact V, right contact 0 V). By Ohm&rsquo;s law, I = V / R: a larger p.d. gives a larger current, and a larger resistance gives a smaller current.</p>
+ <p>Current is the rate of flow of charge. Each ball represents the same fixed amount of charge, and the number of balls passing any cross-section each second is proportional to I (3 balls per second for each ampere, capped at 12 balls per second above 4.0 A). With V = 0, nothing flows.</p>
+ <p>The current is the same at every cross-section of the resistor. In the narrow part the balls squeeze into fewer lanes and move faster, but the same number pass each second as at the wide ends.</p>
+ <p>A larger resistance is drawn as a narrower restriction. Conventional current is opposite to electron flow: the conventional current arrow always points from high to low potential (left to right), whichever flow is shown.</p>
+ <p>On the I&ndash;V graph the line is straight through the origin, with gradient = 1 / R.</p>
+</details>
+<p class="foot">Each ball represents a fixed amount of charge (1/3 C), and the flow rate is 3 balls per second per ampere (capped at 12 balls per second above 4.0 A), the same at every cross-section. The colour shows the potential, from the left contact (V) to the right contact (0 V). PhyChem Studio.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var st = { V: 6, R: 12, flow: 'conventional', paused: false };
+  var q = new URLSearchParams(location.search);
+  if (q.get('embed') === '1') document.body.classList.add('embed');
+
+  var K_BALLS = 3;                       // balls per second for each ampere of current (each ball = fixed charge, 0.5 C)
+  var BALL_R = 10;                       // ball radius, design units
+  var SPEED = 120;                                    // ball speed in design units per second where the channel is fully wide
+  var LANE_GAP = 25;                   // vertical spacing of lanes
+  var XL = 170, XR = 830, CY = 405, HALF_W = 120, HALF_N_MAX = 78, HALF_N_MIN = 13;
+
+  function I_of() { return st.V / st.R; }
+  var RATE_CAP = 12;          // balls per second: above this (I > 4 A) the animation is capped and a note is shown
+  function animRate() { return Math.min(K_BALLS * I_of(), RATE_CAP); }
+  function capped() { return K_BALLS * I_of() > RATE_CAP + 1e-9; }
+  function sig3(x) { if (x === 0) return '0'; return x.toPrecision(3); }
+  function fmtV(v) { return v.toFixed(1); }
+
+  /* ---------- geometry of the channel ---------- */
+  // smooth narrowing: u = 0 at the contacts, 1 across the narrow middle
+  function narrowU(x) {
+    var t;
+    if (x <= 290) t = 0; else if (x < 430) t = (x - 290) / 140; else if (x <= 570) t = 1; else if (x < 710) t = (710 - x) / 140; else t = 0;
+    return t * t * (3 - 2 * t);
+  }
+  function halfNarrow() { return HALF_N_MAX - (HALF_N_MAX - HALF_N_MIN) * (st.R - 1) / 49; }
+  function halfAt(x) { return HALF_W - (HALF_W - halfNarrow()) * narrowU(x); }
+  // number of lanes that fit, and the speed factor that keeps lanes x spacing x speed constant in rate terms
+  function lanesAt(x) { return Math.max(1, Math.floor((2 * (halfAt(x) - BALL_R - 3) + 0.001) / LANE_GAP) + 1); }
+  var L0 = 1;
+  function speedFactor(x) { return L0 / lanesAt(x); }
+
+  /* ---------- balls ---------- */
+  // each ball: tau = travel-time coordinate (seconds of travel at the reference speed), lane fraction f in [0,1)
+  var balls = [], pending = [], spawnAcc = 0, lastSpawnF = 0.5, laneSeq = 0;
+  var LANE_ORDER = [0.5, 0.17, 0.83, 0.34, 0.66, 0.05, 0.95, 0.25, 0.75, 0.42, 0.58];
+  function travelTime() { // integral of dx / (SPEED * speedFactor(x)) from XL to XR
+    var n = 400, dx = (XR - XL) / n, s = 0, i;
+    for (i = 0; i < n; i++) s += dx / (SPEED * speedFactor(XL + (i + 0.5) * dx));
+    return s;
+  }
+  var T_TRAVEL = 1;
+  function xOfTau(tau) { // position for a travel time tau (direction handled by caller)
+    var x = XL, step = 1.0;
+    while (x < XR && tau > 0) {
+      var dt = step / (SPEED * speedFactor(x + step / 2));
+      if (dt >= tau) { x += step * tau / dt; tau = 0; break; }
+      tau -= dt; x += step;
+    }
+    return Math.min(x, XR);
+  }
+  function dir() { return st.flow === 'electron' ? -1 : 1; }
+  function ballX(b) { var xt = xOfTau(b.tau); return dir() > 0 ? xt : (XL + XR - xt); }
+  function resetBalls() { balls = []; pending = []; spawnAcc = 0; }
+  function fillSteady() { // pre-fill so the scene starts in a steady state
+    resetBalls();
+    var rate = animRate(); if (rate <= 0) return;
+    var gap = 1 / rate, t;
+    for (t = gap * 0.5; t < T_TRAVEL; t += gap) { balls.push({ tau: t, f: LANE_ORDER[(laneSeq++) % LANE_ORDER.length] }); }
+  }
+
+  /* ---------- counting crossings (for checking) ---------- */
+  var counters = { entrance: 0, narrow: 0, exit: 0, spawned: 0, removed: 0 };
+  var PLANES = { entrance: 185, narrow: 500, exit: 815 };
+
+  /* ---------- drawing ---------- */
+  var cv = $('scene'), g = cv.getContext('2d'), dpr = 1, S = 1;
+  var FONT = 'Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+  function mix(c1, c2, t) { return 'rgb(' + Math.round(c1[0] + (c2[0] - c1[0]) * t) + ',' + Math.round(c1[1] + (c2[1] - c1[1]) * t) + ',' + Math.round(c1[2] + (c2[2] - c1[2]) * t) + ')'; }
+  var LOW = [226, 238, 244], HIGH = [196, 62, 28];
+  function potColour(x) {
+    var frac = st.V / 12;                       // intensity scaled to V
+    var along = (XR - x) / (XR - XL);           // 1 at left contact, 0 at right contact
+    return mix(LOW, HIGH, frac * along);
+  }
+  function channelPath(inset) {
+    var p = new Path2D(), x;
+    p.moveTo(XL, CY - halfAt(XL) + inset);
+    for (x = XL; x <= XR; x += 4) p.lineTo(x, CY - halfAt(x) + inset);
+    p.lineTo(XR, CY + halfAt(XR) - inset);
+    for (x = XR; x >= XL; x -= 4) p.lineTo(x, CY + halfAt(x) - inset);
+    p.closePath();
+    return p;
+  }
+  function arrow(x1, y1, x2, y2, col, w, head) {
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = w; g.lineCap = 'round';
+    var a = Math.atan2(y2 - y1, x2 - x1);
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2 - head * 0.8 * Math.cos(a), y2 - head * 0.8 * Math.sin(a)); g.stroke();
+    g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - head * Math.cos(a - 0.42), y2 - head * Math.sin(a - 0.42)); g.lineTo(x2 - head * Math.cos(a + 0.42), y2 - head * Math.sin(a + 0.42)); g.closePath(); g.fill();
+  }
+  function txt(s, x, y, size, weight, col, align, base) {
+    g.font = (weight || 600) + ' ' + size + 'px ' + FONT; g.fillStyle = col; g.textAlign = align || 'center'; g.textBaseline = base || 'middle'; g.fillText(s, x, y);
+  }
+  function drawContact(x0, w) {
+    var y0 = 232, y1 = 580, grd = g.createLinearGradient(x0, 0, x0 + w, 0);
+    grd.addColorStop(0, '#8d9aa0'); grd.addColorStop(0.35, '#d5dde0'); grd.addColorStop(0.6, '#aab6bb'); grd.addColorStop(1, '#7c8a90');
+    g.fillStyle = grd; g.strokeStyle = '#4d5b61'; g.lineWidth = 3;
+    g.beginPath(); g.roundRect(x0, y0, w, y1 - y0, 10); g.fill(); g.stroke();
+  }
+  function drawBall(b) {
+    var x = ballX(b), h = halfAt(x), span = Math.max(0, h - BALL_R - 3), L = lanesAt(x);
+    var lane = Math.min(L - 1, Math.floor(b.f * L));
+    var y = CY + (L > 1 ? (lane - (L - 1) / 2) * (2 * span / (L - 1)) : 0);
+    var elec = st.flow === 'electron';
+    g.beginPath(); g.arc(x, y, BALL_R, 0, Math.PI * 2);
+    g.fillStyle = elec ? '#2F6FD0' : '#F2B233'; g.fill();
+    g.lineWidth = 2; g.strokeStyle = elec ? '#123C78' : '#8A5A06'; g.stroke();
+    txt(elec ? '−' : '+', x, y + 0.5, 15, 800, elec ? '#FFFFFF' : '#4A2F00');
+  }
+  function draw() {
+    g.setTransform(S, 0, 0, S, 0, 0);
+    g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, 1000, 660);
+    var elec = st.flow === 'electron', I = I_of();
+
+    // ---- conventional current arrow (always left to right) ----
+    txt('conventional current  I = ' + sig3(I) + ' A', 500, 32, 26, 700, '#0E3440');
+    arrow(330, 70, 670, 70, '#0E3440', 5, 22);
+    if (elec) {
+      txt('electron flow', 500, 106, 22, 700, '#1F5FA8');
+      arrow(640, 138, 360, 138, '#1F5FA8', 4, 18);
+    } else {
+      txt('positive charge (+) flows this way, from high to low potential', 500, 108, 20, 500, '#56666B');
+    }
+
+    // ---- p.d. bracket ----
+    var by = elec ? 186 : 176;
+    g.strokeStyle = '#A9581A'; g.lineWidth = 3; g.beginPath();
+    g.moveTo(120, by + 18); g.lineTo(120, by); g.lineTo(880, by); g.lineTo(880, by + 18); g.stroke();
+    var lab = 'potential difference (p.d.) = ' + fmtV(st.V) + ' V';
+    g.font = '700 24px ' + FONT; var lw = g.measureText(lab).width;
+    g.fillStyle = '#FFFFFF'; g.fillRect(500 - lw / 2 - 10, by - 17, lw + 20, 34);
+    txt(lab, 500, by, 24, 700, '#A9581A');
+
+    // ---- channel with potential colour ----
+    var path = channelPath(0);
+    g.save(); g.clip(path);
+    for (var x = XL; x < XR; x += 2) { g.fillStyle = potColour(x + 1); g.fillRect(x, CY - HALF_W - 4, 2.5, 2 * HALF_W + 8); }
+    g.restore();
+    g.strokeStyle = '#3E4C52'; g.lineWidth = 4; g.stroke(path);
+
+    // ---- metal contacts ----
+    drawContact(62, 108); drawContact(830, 108);
+    txt('V = ' + fmtV(st.V) + ' V', 116, CY - 8, 26, 700, '#0E2230');
+    txt('left contact', 116, CY + 26, 16, 500, '#1F2A2E');
+    txt('0 V', 884, CY - 8, 26, 700, '#0E2230');
+    txt('right contact', 884, CY + 26, 16, 500, '#1F2A2E');
+
+    // ---- balls ----
+    g.save(); g.clip(channelPath(2));
+    balls.forEach(drawBall);
+    g.restore();
+
+    // ---- labels under the channel ----
+    txt('restriction (narrower for larger R)', 500, 592, 19, 500, '#56666B');
+    if (st.V === 0) txt('V = 0: no potential difference, so no current and no flow of charge', 500, 624, 20, 600, '#9B2C1A');
+    else txt(elec ? 'Electrons (\u2212) move from the 0 V contact toward the ' + fmtV(st.V) + ' V contact.' : 'Positive charges (+) move from the ' + fmtV(st.V) + ' V contact toward the 0 V contact.', 500, 624, 20, 600, elec ? '#1F5FA8' : '#8A5A06');
+
+  }
+
+  /* ---------- I-V graph ---------- */
+  var gc = $('iv'), gg = gc.getContext('2d');
+  function drawGraph() {
+    if ($('graphcard').hidden) return;
+    var r = gc.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    var w = Math.max(240, Math.round(r.width * d)), h = Math.round(w * 0.62);
+    if (gc.width !== w || gc.height !== h) { gc.width = w; gc.height = h; }
+    var s = w / 1000; gg.setTransform(s, 0, 0, s, 0, 0);
+    gg.fillStyle = '#fff'; gg.fillRect(0, 0, 1000, 620);
+    var L = 120, Rt = 950, T = 60, B = 530, i;
+    var imax = 12 / st.R, topI = 12;
+    [0.1, 0.2, 0.5, 1, 2, 5, 10, 12].some(function (t) { if (t >= imax - 1e-9) { topI = t; return true; } return false; });
+    var X = function (v) { return L + v / 12 * (Rt - L); }, Y = function (a) { return B - a / topI * (B - T); };
+    var stepI = topI / 5, stepV = 2;
+    gg.strokeStyle = '#E4DDD0'; gg.lineWidth = 1.5;
+    for (i = 0; i <= 12; i += stepV) { gg.beginPath(); gg.moveTo(X(i), T); gg.lineTo(X(i), B); gg.stroke(); }
+    for (i = 0; i <= 5; i++) { gg.beginPath(); gg.moveTo(L, Y(i * stepI)); gg.lineTo(Rt, Y(i * stepI)); gg.stroke(); }
+    gg.strokeStyle = '#0E3440'; gg.lineWidth = 3; gg.beginPath(); gg.moveTo(L, T - 10); gg.lineTo(L, B); gg.lineTo(Rt + 10, B); gg.stroke();
+    gg.fillStyle = '#1F2A2E'; gg.font = '500 24px ' + FONT; gg.textAlign = 'center'; gg.textBaseline = 'top';
+    for (i = 0; i <= 12; i += stepV) gg.fillText(String(i), X(i), B + 8);
+    gg.textAlign = 'right'; gg.textBaseline = 'middle';
+    for (i = 0; i <= 5; i++) { var v = i * stepI; gg.fillText(String(Number(v.toPrecision(3))), L - 10, Y(v)); }
+    gg.textAlign = 'center'; gg.fillStyle = '#0E3440'; gg.font = '600 26px ' + FONT; gg.fillText('potential difference V / V', (L + Rt) / 2, B + 44);
+    gg.save(); gg.translate(34, (T + B) / 2); gg.rotate(-Math.PI / 2); gg.fillText('current I / A', 0, 0); gg.restore();
+    gg.strokeStyle = '#6A3D9A'; gg.lineWidth = 4; gg.beginPath(); gg.moveTo(X(0), Y(0)); gg.lineTo(X(12), Y(12 / st.R)); gg.stroke();
+    var lab = 'R = ' + st.R + ' Ω, gradient = 1/R' + (topI < 12 ? '  (I axis scaled to ' + topI + ' A)' : '');
+    gg.font = '600 24px ' + FONT; var lw = gg.measureText(lab).width;
+    gg.fillStyle = 'rgba(255,255,255,0.85)'; gg.fillRect(L + 16, T + 6, lw + 12, 32);
+    gg.fillStyle = '#6A3D9A'; gg.textAlign = 'left'; gg.textBaseline = 'top'; gg.fillText(lab, L + 22, T + 10);
+    var I = I_of();
+    gg.strokeStyle = '#C2410C'; gg.setLineDash([6, 6]); gg.lineWidth = 2;
+    gg.beginPath(); gg.moveTo(X(st.V), B); gg.lineTo(X(st.V), Y(I)); gg.lineTo(L, Y(I)); gg.stroke(); gg.setLineDash([]);
+    gg.fillStyle = '#C2410C'; gg.beginPath(); gg.arc(X(st.V), Y(I), 11, 0, Math.PI * 2); gg.fill();
+  }
+  /* ---------- animation ---------- */
+  var last = 0;
+  function step(dt) {
+    var rate = animRate();
+    if (rate <= 0 || st.paused) return;
+    var d = dir(), i, b, gap = 1 / rate;
+    var list = balls.map(function (bb) { return { b: bb, x0: ballX(bb) }; });
+    balls.forEach(function (bb) { bb.tau += dt; });
+    // spawn at a steady rate: a new ball enters each time spawnAcc reaches 1
+    spawnAcc += rate * dt;
+    while (spawnAcc >= 1) {
+      spawnAcc -= 1;
+      var age = spawnAcc / rate;            // time since this ball entered, within this frame
+      var nb = { tau: age, f: LANE_ORDER[(laneSeq++) % LANE_ORDER.length] };
+      balls.push(nb); list.push({ b: nb, x0: d > 0 ? XL : XR }); counters.spawned++;
+    }
+    var keep = [];
+    for (i = 0; i < list.length; i++) {
+      b = list[i].b;
+      var x1 = ballX(b), x0 = list[i].x0;
+      ['entrance', 'narrow', 'exit'].forEach(function (k) {
+        var p = PLANES[k];
+        if (d > 0 ? (x0 < p && x1 >= p) : (x0 > p && x1 <= p)) counters[k]++;
+      });
+      if (b.tau >= T_TRAVEL) { counters.removed++; continue; }
+      keep.push(b);
+    }
+    balls = keep;
+  }
+  function frame(ts) {
+    if (!last) last = ts;
+    var dt = Math.min(0.05, (ts - last) / 1000); last = ts;
+    step(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- UI ---------- */
+  function updateText() {
+    var I = I_of();
+    $('V-o').textContent = fmtV(st.V) + ' V'; $('R-o').textContent = st.R + ' \u03A9';
+    $('I-o').textContent = sig3(I) + ' A';
+    $('eq').textContent = 'I = V / R = ' + fmtV(st.V) + ' V / ' + st.R + ' \u03A9 = ' + sig3(I) + ' A';
+    var elec = st.flow === 'electron';
+    $('f-conv').setAttribute('aria-pressed', String(!elec)); $('f-elec').setAttribute('aria-pressed', String(elec));
+    $('flowdesc').textContent = elec ? 'Electron flow: negative electrons (\u2212) move from the 0 V contact toward the ' + fmtV(st.V) + ' V contact, right to left.' : 'Conventional current: positive charge (+) from high to low potential, left to right.';
+    $('capnote').hidden = !capped();
+    $('scene').setAttribute('aria-label', 'Resistor drawn as a channel that narrows in the middle. Potential difference ' + fmtV(st.V) + ' V, resistance ' + st.R + ' ohm, current ' + sig3(I) + ' A. ' + (elec ? 'Electron flow shown, right to left.' : 'Conventional current shown, left to right.'));
+  }
+  var lastI = I_of();
+  function changed(reflow) {
+    L0 = lanesAt(XL); T_TRAVEL = travelTime();
+    updateText(); drawGraph();
+  }
+  $('V').addEventListener('input', function () { st.V = Math.round(+this.value * 2) / 2; changed(); });
+  $('R').addEventListener('input', function () { st.R = Math.round(+this.value); changed(); });
+  function setFlow(f) { if (f === st.flow) return; st.flow = f; fillSteady(); changed(); }
+  $('f-conv').addEventListener('click', function () { setFlow('conventional'); });
+  $('f-elec').addEventListener('click', function () { setFlow('electron'); });
+  $('showg').addEventListener('change', function () { $('graphcard').hidden = !this.checked; drawGraph(); });
+  $('pause').addEventListener('change', function () { st.paused = this.checked; });
+  $('reset').addEventListener('click', function () {
+    st.V = 6; st.R = 12; st.flow = 'conventional'; $('V').value = 6; $('R').value = 12; fillSteady(); changed();
+  });
+  function resize() {
+    var r = cv.getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
+    var w = Math.max(240, Math.round(r.width * dpr)), h = Math.round(w * 0.66);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    S = w / 1000; draw(); drawGraph();
+  }
+
+  /* URL presets: ?V=3&R=20&flow=electron&graph=1&embed=1 */
+  (function () {
+    var v = parseFloat(q.get('V')); if (isFinite(v)) { st.V = Math.max(0, Math.min(12, Math.round(v * 2) / 2)); $('V').value = st.V; }
+    var r = parseFloat(q.get('R')); if (isFinite(r)) { st.R = Math.max(1, Math.min(50, Math.round(r))); $('R').value = st.R; }
+    if (q.get('flow') === 'electron') st.flow = 'electron';
+    if (q.get('graph') === '1') { $('showg').checked = true; $('graphcard').hidden = false; }
+  })();
+
+  window.addEventListener('resize', resize);
+  if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe(cv);
+  L0 = lanesAt(XL); T_TRAVEL = travelTime();
+  fillSteady(); updateText(); resize();
+  requestAnimationFrame(frame);
+
+  window.__ohm = {
+    st: st, counters: counters, reset: function () { counters = { entrance: 0, narrow: 0, exit: 0, spawned: 0, removed: 0 }; window.__ohm.counters = counters; },
+    info: function () { return { I: I_of(), balls: balls.length, T: T_TRAVEL, L0: L0, lanesMid: lanesAt(500), lanesEnd: lanesAt(XL), rate: K_BALLS * I_of(), speedMid: SPEED * speedFactor(500), pending: 0 }; },
+    geom: function () { return { S: S, dpr: dpr }; },
+    step: step
+  };
+})();
+</script>
+</body>
+</html>
