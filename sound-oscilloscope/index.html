@@ -155,7 +155,7 @@ body.embed .readout{margin-top:8px;padding:8px 12px}
  <summary>Teaching note</summary>
  <p>Count the divisions across one full cycle, then T = divisions × time base and f = 1/T. For example, 200 Hz at 1 ms/div gives 5 divisions per cycle, so T = 5 ms and f = 1/0.005 s = 200 Hz. For amplitude, peak height in divisions × V/div gives the amplitude in volts.</p>
  <p>A higher frequency means more cycles across the screen and a higher pitch. A larger amplitude means a taller trace and a louder sound (the trace height tells you the amplitude; it is not a measure of how many times louder it sounds).</p>
- <p>For a quiz, keep <em>Show readout</em> off, let students read T, f and the amplitude from the screen, then reveal the readout. Try the same frequency at different time bases, and a trace that is clipped by a Y-gain that is too high.</p>
+ <p>For a quiz, keep <em>Show readout</em> off, let students read T, f and the amplitude from the screen, then reveal the readout. Try the same frequency at different time bases, and a trace that is clipped because the V/div setting is too small.</p>
  <p>Triangle is an extension (not in O Level syllabus): same frequency and same pitch, different shape, which is the idea behind timbre.</p>
  <p>Mic input shows your own sound on the same screen. Its vertical scale is in arbitrary units, not volts. Use it with a tuning fork or a whistle, not with the speaker playing.</p>
 </details>
@@ -449,7 +449,7 @@ body.embed .readout{margin-top:8px;padding:8px 12px}
         row('Amplitude (peak)', fmt(st.amp, 2) + ' V') + row('Peak-to-peak', fmt(2 * st.amp, 2) + ' V') +
         row('Y-gain', vd + ' V/div') + row('Time base', tb + ' ms/div') +
         row('One cycle on screen', fmt(T / tb, 3) + ' div') + row('Peak height on screen', fmt(peakDiv, 3) + ' div');
-      if (peakDiv > 4) warn = 'The trace is clipped at the screen edge: turn Y-gain up (more V/div) to see the whole wave.';
+      if (peakDiv > 4) warn = 'The trace is clipped at the screen edge: choose a larger V/div setting to see the whole wave.';
     } else {
       html = row('Y-gain', vd + ' a.u./div') + row('Time base', tb + ' ms/div') +
         row('Frequency (estimated)', micInfo.f ? fmt(micInfo.f, 3) + ' Hz' : 'not enough cycles') +
