@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sound: the oscilloscope (pitch and loudness) | PhyChem Studio</title>
+<meta name="description" content="An oscilloscope simulator for O Level Sound: see how frequency (pitch) and amplitude (loudness) change the trace, and work out T and f from the screen. PhyChem Studio.">
+<style>
+:root{--iv:#FAF6EE;--card:#FFFFFF;--nv:#0E3440;--tl:#145A5F;--mt:#D6EFE4;--mt2:#EAF6F0;--am:#E0893A;--am-d:#A9581A;--pu:#6A3D9A;
+--ink:#1F2A2E;--mu:#56666B;--ln:#E4DDD0;
+--ser:"Fraunces",Georgia,"Times New Roman",serif;--san:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--iv);color:var(--ink);font:400 15px/1.5 var(--san)}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 16px 28px}
+h1{font:600 clamp(22px,3.2vw,30px)/1.15 var(--ser);color:var(--nv);margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--mu);margin:0 0 14px;font-size:14px}
+.sub b{color:var(--nv)}
+:focus-visible{outline:3px solid var(--am);outline-offset:2px;border-radius:6px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;box-shadow:0 1px 3px rgba(14,52,64,.05)}
+.layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,1fr);gap:14px;align-items:start}
+.left,.right{min-width:0}
+.scope-card{padding:6px;background:#1d2a2e;border-color:#0E3440;border-radius:16px}
+#scope{display:block;width:100%;height:auto;aspect-ratio:100/86;border-radius:10px}
+.knobs{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:8px 12px 10px;margin-top:12px}
+.knob{display:flex;flex-direction:column;align-items:center;min-width:0}
+.kt{font-weight:600;color:var(--nv);font-size:14px;text-align:center}
+.kt small{font-weight:500;color:var(--mu);font-size:12px}
+.kd{width:100%;max-width:230px;touch-action:none;cursor:grab;border-radius:12px;-webkit-user-select:none;user-select:none}
+.kd svg{display:block;width:100%;height:auto;touch-action:none}
+.kv{display:flex;align-items:center;gap:8px;margin-top:-4px}
+.kv output{font:600 16px var(--san);font-variant-numeric:tabular-nums;color:var(--ink);background:var(--mt2);border-radius:999px;padding:2px 12px;min-width:112px;text-align:center}
+.kv button{min-width:34px;padding:4px 8px}
+button{font:600 13px var(--san);border-radius:999px;border:1.5px solid var(--nv);background:transparent;color:var(--nv);padding:6px 14px;cursor:pointer;min-height:34px}
+button:hover:not(:disabled){background:var(--mt2)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--nv);color:#fff}
+button.primary:hover:not(:disabled){background:var(--tl)}
+button.primary[aria-pressed=true]{background:var(--am-d);border-color:var(--am-d)}
+.controls{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.seg{display:flex;border:1.5px solid var(--nv);border-radius:999px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--nv);color:#fff}
+.playrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#status{font-size:13px;color:var(--mu);flex:1 1 160px}
+#status.err{color:#9B2C1A;font-weight:600}
+.ctl label{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;color:var(--nv);font-size:14px;margin-bottom:4px;gap:8px}
+.ctl output{font:600 15px var(--san);font-variant-numeric:tabular-nums;color:var(--ink);background:var(--mt2);border-radius:999px;padding:1px 10px;min-width:72px;text-align:right}
+.ctl.f output{color:var(--tl)} .ctl.a output{color:var(--am-d)}
+.ctl .ends{display:flex;justify-content:space-between;font-size:11px;color:var(--mu);margin-top:-2px}
+.numrow{display:flex;align-items:center;gap:6px}
+input[type=number]{font:600 15px var(--san);width:92px;padding:3px 8px;border:1.5px solid var(--ln);border-radius:8px;background:#fff;color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:28px;margin:0;cursor:pointer;background:transparent;accent-color:var(--tl)}
+#amp{accent-color:var(--am-d)}
+select{font:500 14px var(--san);padding:5px 8px;border:1.5px solid var(--ln);border-radius:8px;background:#fff;color:var(--ink);max-width:100%;width:100%}
+.opts{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;border-top:1px solid var(--ln);padding-top:10px;font-size:13px}
+.opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.opts input{width:16px;height:16px;accent-color:var(--tl)}
+.opts button{margin-left:auto}
+.ctl.off{opacity:.45;pointer-events:none}
+.ext{font-size:12px;color:var(--pu);font-weight:600;margin-top:4px}
+.micnote{margin:12px 0 0;padding:10px 14px;font-size:13px;line-height:1.45;background:#F3ECFA;border:1px solid #D9C8EC;border-radius:12px;color:#3B2457}
+.micnote[hidden],.ext[hidden],.readout[hidden]{display:none}
+.readout{margin-top:12px;padding:12px 16px}
+.readout h2{font:600 15px var(--san);color:var(--nv);margin:0 0 6px}
+.readout dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px}
+.readout dt{color:var(--mu)} .readout dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.readout .warn{color:#9B2C1A;font-size:13px;margin:6px 0 0}
+details.note{margin-top:14px;padding:10px 18px}
+details.note summary{cursor:pointer;font-weight:600;color:var(--nv)}
+details.note p,details.note li{font-size:14px}
+.foot{font-size:12px;color:var(--mu);margin-top:10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:860px){
+ .layout{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+ .wrap{padding:10px 10px 20px}
+ .controls{padding:12px 14px}
+ .knobs{padding:6px 6px 8px;gap:4px 6px}
+ .kv output{min-width:84px;font-size:15px;padding:2px 8px}
+ .kv{gap:4px}
+ .kt{font-size:13px}
+}
+/* ---------- embed mode (?embed=1): compact, for an iframe about 700-900 px wide ---------- */
+body.embed .wrap{max-width:none;padding:6px}
+body.embed h1,body.embed .sub,body.embed details.note,body.embed .foot{display:none}
+body.embed .layout{grid-template-columns:minmax(0,1.15fr) minmax(280px,1fr);gap:8px}
+body.embed .card{border-radius:10px}
+body.embed .scope-card{border-radius:12px;padding:4px}
+body.embed .knobs{margin-top:6px;padding:4px 8px 6px}
+body.embed .kd{max-width:170px}
+body.embed .kt{font-size:12.5px}
+body.embed .kv output{font-size:13.5px;min-width:96px;padding:1px 8px}
+body.embed .controls{padding:8px 12px;gap:8px}
+body.embed .ctl label{font-size:13px;margin-bottom:2px}
+body.embed .ctl .ends{display:none}
+body.embed input[type=range]{height:22px}
+body.embed button{min-height:30px;padding:3px 12px;font-size:12.5px}
+body.embed .seg button{min-height:30px}
+body.embed .opts{padding-top:6px}
+body.embed .micnote{margin-top:8px;padding:6px 10px;font-size:12px}
+body.embed .readout{margin-top:8px;padding:8px 12px}
+@media (max-width:760px){ body.embed .layout{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Sound: the oscilloscope</h1>
+<p class="sub">See how <b>frequency (pitch)</b> and <b>amplitude (loudness)</b> change the trace. Count the divisions across one cycle: <b>T = divisions × time base</b>, then <b>f = 1 / T</b>.</p>
+
+<div class="layout">
+ <div class="left">
+  <section class="card scope-card" aria-label="Oscilloscope screen">
+   <canvas id="scope" width="1000" height="860" role="img" aria-label="Oscilloscope screen showing the waveform"></canvas>
+  </section>
+  <section class="card knobs" aria-label="Oscilloscope knobs">
+   <div class="knob" id="k-y"></div>
+   <div class="knob" id="k-t"></div>
+  </section>
+ </div>
+
+ <div class="right">
+  <section class="card controls" aria-label="Signal controls">
+   <div class="seg" role="group" aria-label="Signal source">
+    <button type="button" id="m-tone" aria-pressed="true">Generated tone</button>
+    <button type="button" id="m-mic" aria-pressed="false">Mic input</button>
+   </div>
+   <div class="playrow">
+    <button type="button" class="primary" id="play" aria-pressed="false">▶ Play sound</button>
+    <span id="status" role="status" aria-live="polite"></span>
+   </div>
+   <div class="ctl" id="c-wave"><label for="wave">Waveform</label>
+    <select id="wave"><option value="sine">Sine</option><option value="triangle">Triangle: Extension (not in O Level syllabus) – timbre</option></select>
+    <div class="ext" id="ext" hidden>Extension (not in O Level syllabus) – timbre: same frequency, so the same pitch, but a different shape.</div>
+   </div>
+   <div class="ctl f" id="c-f"><label for="freq">Frequency (pitch)
+     <span class="numrow"><input type="number" id="fnum" min="20" max="2000" step="1" value="200" aria-label="Frequency in hertz"><span>Hz</span></span></label>
+    <input type="range" id="freq" min="0" max="300" step="1" value="150" aria-label="Frequency, logarithmic slider">
+    <div class="ends"><span>20 Hz</span><span>200 Hz</span><span>2000 Hz</span></div></div>
+   <div class="ctl a" id="c-a"><label for="amp">Amplitude (loudness) <output id="amp-o" for="amp">2.0 V</output></label>
+    <input type="range" id="amp" min="0" max="4" step="0.1" value="2">
+    <div class="ends"><span>0 V</span><span>2 V</span><span>4 V</span></div></div>
+   <div class="opts">
+    <label><input type="checkbox" id="showro"> Show readout</label>
+    <button type="button" id="reset">Reset</button>
+   </div>
+  </section>
+  <p class="micnote" id="micnote" hidden></p>
+  <section class="card readout" id="readout" hidden aria-label="Readout" aria-live="polite"><h2>Readout</h2><dl id="ro"></dl><p class="warn" id="rowarn" hidden></p></section>
+ </div>
+</div>
+
+<details class="card note">
+ <summary>Teaching note</summary>
+ <p>Count the divisions across one full cycle, then T = divisions × time base and f = 1/T. For example, 200 Hz at 1 ms/div gives 5 divisions per cycle, so T = 5 ms and f = 1/0.005 s = 200 Hz. For amplitude, peak height in divisions × V/div gives the amplitude in volts.</p>
+ <p>A higher frequency means more cycles across the screen and a higher pitch. A larger amplitude means a taller trace and a louder sound (the trace height tells you the amplitude; it is not a measure of how many times louder it sounds).</p>
+ <p>For a quiz, keep <em>Show readout</em> off, let students read T, f and the amplitude from the screen, then reveal the readout. Try the same frequency at different time bases, and a trace that is clipped by a Y-gain that is too high.</p>
+ <p>Triangle is an extension (not in O Level syllabus): same frequency and same pitch, different shape, which is the idea behind timbre.</p>
+ <p>Mic input shows your own sound on the same screen. Its vertical scale is in arbitrary units, not volts. Use it with a tuning fork or a whistle, not with the speaker playing.</p>
+</details>
+<p class="foot">The trace is calculated from the generated signal, not recorded, so it is clean and stands still (trigger: rising zero crossing at the left edge). Speaker volume is capped for classroom use. The oscilloscope grid is 10 divisions wide and 8 divisions high. PhyChem Studio.</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var VDIV = [0.1, 0.2, 0.5, 1, 2, 5], TB = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20];
+  var F_MIN = 20, F_MAX = 2000, AMP_MAX = 4, GAIN_MAX = 0.25, NSTEP = 300, MIC_FS = 4, MIC_HYST = 0.004;
+  var st = { mode: 'tone', f: 200, amp: 2, wave: 'sine', vi: 3, ti: 3 };
+  var q = new URLSearchParams(location.search);
+  var embed = q.get('embed') === '1';
+  if (embed) document.body.classList.add('embed');
+
+  function fmt(x, sig) { return String(Number(Number(x).toPrecision(sig || 3))); }
+  function fmtF(f) { return f < 100 ? (Math.round(f * 10) / 10) : Math.round(f); }
+  function posToF(p) { return fmtF(F_MIN * Math.pow(F_MAX / F_MIN, p / NSTEP)); }
+  function fToPos(f) { return NSTEP * Math.log(f / F_MIN) / Math.log(F_MAX / F_MIN); }
+
+  /* ================= knobs (rotary, click-stop) ================= */
+  var KCX = 100, KCY = 92, A0 = -135, A1 = 135;
+  function Knob(host, o) {
+    var n = o.labels.length, index = o.index, unit = o.unit;
+    function ang(i) { return A0 + (A1 - A0) * i / (n - 1); }
+    function pt(r, a) { var t = a * Math.PI / 180; return [KCX + r * Math.sin(t), KCY - r * Math.cos(t)]; }
+    var s = '<svg viewBox="0 0 200 170" aria-hidden="true" focusable="false">';
+    s += '<circle cx="' + KCX + '" cy="' + KCY + '" r="39" fill="#1d2a2e" stroke="#0E3440" stroke-width="3"/>';
+    s += '<circle cx="' + KCX + '" cy="' + KCY + '" r="30" fill="#2c4a54" stroke="#3d6572" stroke-width="1.5"/>';
+    for (var i = 0; i < n; i++) {
+      var a = ang(i), p1 = pt(44, a), p2 = pt(51, a), pl = pt(65, a);
+      s += '<line x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) + '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) + '" stroke="#56666B" stroke-width="2.4" stroke-linecap="round"/>';
+      s += '<text class="kl" data-i="' + i + '" x="' + pl[0].toFixed(1) + '" y="' + pl[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="600" fill="#56666B" font-family="Inter,system-ui,sans-serif">' + o.labels[i] + '</text>';
+    }
+    s += '<g class="ptr"><line x1="' + KCX + '" y1="' + (KCY - 9) + '" x2="' + KCX + '" y2="' + (KCY - 36) + '" stroke="#E0893A" stroke-width="5" stroke-linecap="round"/></g></svg>';
+    host.innerHTML = '<div class="kt">' + o.title + ' <small class="ku"></small></div><div class="kd" tabindex="0" role="slider" aria-label="' + o.title + '" aria-valuemin="0" aria-valuemax="' + (n - 1) + '">' + s + '</div>' +
+      '<div class="kv"><button type="button" class="kdn" aria-label="Decrease ' + o.title + '">◀</button><output></output><button type="button" class="kup" aria-label="Increase ' + o.title + '">▶</button></div>';
+    var kd = host.querySelector('.kd'), svg = kd.querySelector('svg'), ptr = svg.querySelector('.ptr'), out = host.querySelector('output'), ku = host.querySelector('.ku');
+    var labels = svg.querySelectorAll('.kl');
+    function render() {
+      ptr.setAttribute('transform', 'rotate(' + ang(index) + ' ' + KCX + ' ' + KCY + ')');
+      for (var i = 0; i < labels.length; i++) { var on = i === index; labels[i].setAttribute('fill', on ? '#A9581A' : '#56666B'); labels[i].setAttribute('font-size', on ? 15 : 13); labels[i].setAttribute('font-weight', on ? 800 : 600); }
+      out.textContent = o.labels[index] + ' ' + unit;
+      ku.textContent = '(' + unit + ')';
+      kd.setAttribute('aria-valuenow', index); kd.setAttribute('aria-valuetext', o.labels[index] + ' ' + unit);
+    }
+    function set(i, fire) { i = Math.max(0, Math.min(n - 1, i)); if (i === index) return; index = i; render(); if (fire !== false) o.onChange(index); }
+    var dragging = false;
+    function fromPointer(e) {
+      var r = svg.getBoundingClientRect();
+      var dx = (e.clientX - r.left) / r.width * 200 - KCX, dy = (e.clientY - r.top) / r.height * 170 - KCY;
+      if (Math.hypot(dx, dy) < 6) return;
+      var a = Math.atan2(dx, -dy) * 180 / Math.PI; a = Math.max(A0, Math.min(A1, a));
+      set(Math.round((a - A0) / (A1 - A0) * (n - 1)));
+    }
+    kd.addEventListener('pointerdown', function (e) { dragging = true; try { kd.setPointerCapture(e.pointerId); } catch (x) {} kd.focus(); fromPointer(e); e.preventDefault(); });
+    kd.addEventListener('pointermove', function (e) { if (dragging) fromPointer(e); });
+    kd.addEventListener('pointerup', function () { dragging = false; });
+    kd.addEventListener('pointercancel', function () { dragging = false; });
+    var acc = 0;
+    kd.addEventListener('wheel', function (e) { e.preventDefault(); acc += e.deltaY; if (Math.abs(acc) >= 50) { set(index + (acc < 0 ? 1 : -1)); acc = 0; } }, { passive: false });
+    kd.addEventListener('keydown', function (e) {
+      var k = e.key, d = 0;
+      if (k === 'ArrowRight' || k === 'ArrowUp' || k === 'PageUp') d = 1;
+      else if (k === 'ArrowLeft' || k === 'ArrowDown' || k === 'PageDown') d = -1;
+      else if (k === 'Home') { set(0); e.preventDefault(); return; }
+      else if (k === 'End') { set(n - 1); e.preventDefault(); return; }
+      else return;
+      set(index + d); e.preventDefault();
+    });
+    host.querySelector('.kdn').addEventListener('click', function () { set(index - 1); });
+    host.querySelector('.kup').addEventListener('click', function () { set(index + 1); });
+    render();
+    return { set: function (i) { set(i, false); }, setUnit: function (u) { unit = u; render(); } };
+  }
+
+  var kY = Knob($('k-y'), { title: 'Y-gain', unit: 'V/div', labels: VDIV.map(String), index: st.vi, onChange: function (i) { st.vi = i; update(); } });
+  var kT = Knob($('k-t'), { title: 'Time base', unit: 'ms/div', labels: TB.map(String), index: st.ti, onChange: function (i) { st.ti = i; update(); } });
+
+  /* ================= audio ================= */
+  var ctx = null, osc = null, gain = null, playing = false, waveTimer = 0;
+  function ensureCtx() {
+    if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) throw new Error('no-webaudio'); ctx = new AC(); }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function targetGain() { return st.amp / AMP_MAX * GAIN_MAX; }
+  function startTone() {
+    var c = ensureCtx();
+    osc = c.createOscillator(); gain = c.createGain();
+    gain.gain.value = 0; osc.type = st.wave; osc.frequency.value = st.f;
+    osc.connect(gain); gain.connect(c.destination); osc.start();
+    gain.gain.setTargetAtTime(targetGain(), c.currentTime, 0.02);
+    playing = true;
+  }
+  function stopTone() {
+    clearTimeout(waveTimer);
+    if (!osc) { playing = false; return; }
+    var o = osc, g = gain, c = ctx; osc = null; gain = null; playing = false;
+    g.gain.cancelScheduledValues(c.currentTime);
+    g.gain.setTargetAtTime(0, c.currentTime, 0.015);
+    o.stop(c.currentTime + 0.15);
+    o.onended = function () { try { o.disconnect(); g.disconnect(); } catch (e) {} };
+  }
+  function audioParams() {
+    if (!osc) return;
+    var now = ctx.currentTime;
+    osc.frequency.setTargetAtTime(st.f, now, 0.03);
+    gain.gain.setTargetAtTime(targetGain(), now, 0.03);
+  }
+  function audioWave() {
+    if (!osc) return;
+    var o = osc, g = gain, c = ctx;
+    g.gain.setTargetAtTime(0, c.currentTime, 0.008);
+    clearTimeout(waveTimer);
+    waveTimer = setTimeout(function () { if (osc === o) { o.type = st.wave; g.gain.setTargetAtTime(targetGain(), c.currentTime, 0.02); } }, 60);
+  }
+
+  /* ---- microphone ---- */
+  var micStream = null, micSrc = null, analyser = null, abuf = null, switching = false, micInfo = { trig: false, shown: 1, winMs: 0, availMs: 0, f: 0, pp: 0 };
+  function msg(t, err) { var s = $('status'); s.textContent = t || ''; s.className = err ? 'err' : ''; }
+  function micOn() {
+    if (switching) return; switching = true;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      switching = false; msg('Mic input needs a secure (HTTPS) page and a browser that allows microphone access.', true); return;
+    }
+    var c;
+    try { c = ensureCtx(); } catch (e) { switching = false; msg('This browser does not support Web Audio.', true); return; }
+    stopTone(); msg('Waiting for microphone permission…');
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (stream) {
+      switching = false; micStream = stream;
+      micSrc = c.createMediaStreamSource(stream);
+      analyser = c.createAnalyser(); analyser.fftSize = 32768; analyser.smoothingTimeConstant = 0;
+      micSrc.connect(analyser);  /* not connected to the speakers, so there is no feedback */
+      abuf = new Float32Array(analyser.fftSize);
+      st.mode = 'mic'; msg(''); applyMode(); loop();
+    }, function (err) {
+      switching = false; st.mode = 'tone';
+      var n = err && err.name;
+      if (n === 'NotAllowedError' || n === 'SecurityError') msg('Microphone permission was blocked. Allow the microphone for this page (lock icon in the address bar), then try again.', true);
+      else if (n === 'NotFoundError' || n === 'OverconstrainedError') msg('No microphone was found on this device.', true);
+      else msg('The microphone could not be started' + (err && err.message ? ' (' + err.message + ')' : '') + '.', true);
+      applyMode();
+    });
+  }
+  function micOff() {
+    if (micStream) micStream.getTracks().forEach(function (t) { t.stop(); });
+    try { if (micSrc) micSrc.disconnect(); } catch (e) {}
+    micStream = null; micSrc = null; analyser = null; abuf = null;
+  }
+
+  /* ================= scope drawing ================= */
+  var cv = $('scope'), g = cv.getContext('2d'), dpr = 1;
+  function geom() {
+    var W = cv.width, H = cv.height, p = W * 0.02, d = (W - 2 * p) / 10;
+    return { W: W, H: H, gx: p, gy: p, d: d, gw: 10 * d, gh: 8 * d };
+  }
+  function yPx(G, yd) { return G.gy + 4 * G.d - Math.max(-4, Math.min(4, yd)) * G.d; }
+  function waveFn(p) { return st.wave === 'triangle' ? (2 / Math.PI) * Math.asin(Math.sin(p)) : Math.sin(p); }
+  /* exact min and max of sine / triangle (unit amplitude) over a phase interval [a,b]; both peak at pi/2 and trough at 3pi/2 */
+  function waveRange(a, b) {
+    if (b - a >= 2 * Math.PI) return [-1, 1];
+    var wa = waveFn(a), wb = waveFn(b), lo = Math.min(wa, wb), hi = Math.max(wa, wb), T = 2 * Math.PI;
+    var k = Math.ceil((a - Math.PI / 2) / T); if (Math.PI / 2 + k * T <= b) hi = 1;
+    k = Math.ceil((a - 3 * Math.PI / 2) / T); if (3 * Math.PI / 2 + k * T <= b) lo = -1;
+    return [lo, hi];
+  }
+  function drawGrid(G) {
+    var lw = Math.max(1, Math.round(dpr)), i, x, y;
+    g.fillStyle = '#1d2a2e'; g.fillRect(0, 0, G.W, G.H);
+    g.fillStyle = '#04120b'; g.fillRect(G.gx, G.gy, G.gw, G.gh);
+    g.lineWidth = lw; g.strokeStyle = 'rgba(120,205,150,0.24)'; g.beginPath();
+    for (i = 1; i < 10; i++) { x = Math.round(G.gx + i * G.d) + lw % 2 / 2; g.moveTo(x, G.gy); g.lineTo(x, G.gy + G.gh); }
+    for (i = 1; i < 8; i++) { y = Math.round(G.gy + i * G.d) + lw % 2 / 2; g.moveTo(G.gx, y); g.lineTo(G.gx + G.gw, y); }
+    g.stroke();
+    g.strokeStyle = 'rgba(160,235,190,0.55)'; g.lineWidth = lw; g.beginPath();
+    var cx = G.gx + 5 * G.d, cy = G.gy + 4 * G.d;
+    g.moveTo(G.gx, Math.round(cy) + lw % 2 / 2); g.lineTo(G.gx + G.gw, Math.round(cy) + lw % 2 / 2);
+    g.moveTo(Math.round(cx) + lw % 2 / 2, G.gy); g.lineTo(Math.round(cx) + lw % 2 / 2, G.gy + G.gh);
+    for (i = 0; i <= 50; i++) { x = G.gx + i * G.d / 5; var tl = (i % 5 === 0 ? 0.13 : 0.07) * G.d; var xr = Math.round(x) + lw % 2 / 2; g.moveTo(xr, cy - tl); g.lineTo(xr, cy + tl); }
+    for (i = 0; i <= 40; i++) { y = G.gy + i * G.d / 5; var tl2 = (i % 5 === 0 ? 0.13 : 0.07) * G.d; var yr = Math.round(y) + lw % 2 / 2; g.moveTo(cx - tl2, yr); g.lineTo(cx + tl2, yr); }
+    g.stroke();
+    g.strokeStyle = 'rgba(160,235,190,0.7)'; g.lineWidth = lw * 1.5; g.strokeRect(G.gx, G.gy, G.gw, G.gh);
+    /* trigger marker at the left, on the centre line */
+    g.fillStyle = '#E0893A'; g.beginPath(); var mx = G.gx - 0.2 * G.d * 0.6; g.moveTo(mx - 0.13 * G.d, cy - 0.11 * G.d); g.lineTo(mx + 0.07 * G.d, cy); g.lineTo(mx - 0.13 * G.d, cy + 0.11 * G.d); g.closePath(); g.fill();
+  }
+  function strokeTrace(path, G) {
+    g.save(); g.beginPath(); g.rect(G.gx, G.gy, G.gw, G.gh); g.clip();
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    g.strokeStyle = 'rgba(57,255,106,0.22)'; g.lineWidth = 5.5 * dpr; g.stroke(path);
+    g.strokeStyle = '#4dff86'; g.lineWidth = Math.max(1.6, 1.8 * dpr); g.stroke(path);
+    g.restore();
+  }
+  function drawLabels(G, extra) {
+    var fs = Math.round(G.W * 0.027), y = G.gy + G.gh + (G.H - G.gy - G.gh) * 0.62;
+    g.font = '600 ' + fs + 'px "SF Mono",Menlo,Consolas,"Liberation Mono",monospace'; g.textBaseline = 'middle'; g.fillStyle = '#7fe0a4';
+    var unit = st.mode === 'mic' ? 'a.u./div' : 'V/div';
+    g.textAlign = 'left'; g.fillText('CH1 ' + VDIV[st.vi] + ' ' + unit, G.gx, y);
+    g.textAlign = 'center'; g.fillText(TB[st.ti] + ' ms/div', G.gx + G.gw * 0.55, y);
+    g.textAlign = 'right'; g.fillStyle = st.mode === 'mic' ? '#ffd27f' : '#7fe0a4';
+    g.fillText(st.mode === 'mic' ? 'MIC (arb. units)' : 'TRIG \u2191 0', G.gx + G.gw, y);
+    if (extra) { g.fillStyle = '#ffd27f'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(extra, G.gx + G.gw / 2, G.gy + G.gh * 0.12); }
+  }
+  function drawTone(G) {
+    var tb = TB[st.ti] / 1000, k = st.amp / VDIV[st.vi], spx = 10 * tb / G.gw, path = new Path2D(), x, i;
+    var w = 2 * Math.PI * st.f;
+    if (1 / (st.f * spx) >= 8) {            /* at least 8 px per cycle: draw the exact curve */
+      for (x = 0; x <= G.gw + 0.01; x += 0.5) {
+        var yy = yPx(G, k * waveFn(w * x * spx)); if (x === 0) path.moveTo(G.gx + x, yy); else path.lineTo(G.gx + x, yy);
+      }
+    } else {                                /* many cycles per pixel: exact min/max per pixel column (looks like a band) */
+      var prev = 0, ncol = Math.ceil(G.gw);
+      for (i = 0; i < ncol; i++) {
+        var r = waveRange(w * i * spx, w * Math.min((i + 1) * spx, 10 * tb)), yh = yPx(G, k * r[1]), yl = yPx(G, k * r[0]), mid = yh + yl, px = G.gx + i + 0.5;
+        if (i === 0) path.moveTo(px, yh);
+        if (mid >= prev) { path.lineTo(px, yl); path.lineTo(px, yh); } else { path.lineTo(px, yh); path.lineTo(px, yl); }
+        prev = mid;
+      }
+    }
+    strokeTrace(path, G);
+  }
+  function drawMic(G) {
+    if (!analyser) return null;
+    analyser.getFloatTimeDomainData(abuf);
+    var N = abuf.length, sr = ctx.sampleRate, tb = TB[st.ti] / 1000, win = sr * 10 * tb, spp = win / G.gw, k = MIC_FS / VDIV[st.vi], i;
+    /* rising zero-crossing trigger with hysteresis: must have been below -MIC_HYST first; take the latest one that leaves a full window */
+    var limit = Math.max(N - Math.ceil(win) - 2, Math.floor(N * 0.05)), armed = false, trig = -1, cnt = 0, first = -1, lastp = -1, hi = -1e9, lo = 1e9;
+    for (i = 1; i < N; i++) {
+      var a = abuf[i - 1], b = abuf[i];
+      if (a > hi) hi = a; if (a < lo) lo = a;
+      if (b < -MIC_HYST) armed = true;
+      if (armed && a < 0 && b >= 0) {
+        var pos = i - 1 + (-a / (b - a)); armed = false; cnt++; if (first < 0) first = pos; lastp = pos;
+        if (i <= limit) trig = pos;
+      }
+    }
+    var found = trig >= 0, start = found ? trig : Math.max(0, N - win - 1);
+    var avail = N - 1 - start, shown = Math.min(1, avail / win);
+    micInfo = { trig: found, shown: shown, winMs: win / sr * 1000, availMs: avail / sr * 1000, f: cnt >= 3 ? (cnt - 1) / ((lastp - first) / sr) : 0, pp: (hi - lo) * MIC_FS };
+    var path = new Path2D(), ncols = Math.floor(G.gw * shown), x;
+    if (spp < 2) {
+      for (x = 0; x <= ncols; x++) {
+        var ps = start + x * spp, i0 = Math.floor(ps); if (i0 + 1 >= N) break;
+        var v = abuf[i0] + (abuf[i0 + 1] - abuf[i0]) * (ps - i0), yy = yPx(G, k * v);
+        if (x === 0) path.moveTo(G.gx + x, yy); else path.lineTo(G.gx + x, yy);
+      }
+    } else {
+      var prev = 0;
+      for (x = 0; x < ncols; x++) {
+        var s0 = Math.floor(start + x * spp), s1 = Math.min(N - 1, Math.ceil(start + (x + 1) * spp)), mn = 1e9, mx = -1e9, j;
+        if (s0 >= N - 1) break;
+        for (j = s0; j <= s1; j++) { var vv = abuf[j]; if (vv < mn) mn = vv; if (vv > mx) mx = vv; }
+        var yh = yPx(G, k * mx), yl = yPx(G, k * mn), mid = yh + yl, px = G.gx + x + 0.5;
+        if (x === 0) path.moveTo(px, yh);
+        if (mid >= prev) { path.lineTo(px, yl); path.lineTo(px, yh); } else { path.lineTo(px, yh); path.lineTo(px, yl); }
+        prev = mid;
+      }
+    }
+    strokeTrace(path, G);
+    return shown < 1 ? 'Mic buffer is short: only ' + fmt(micInfo.availMs, 3) + ' ms of ' + fmt(micInfo.winMs, 3) + ' ms shown' : (found ? null : 'No trigger (signal too quiet): free-running');
+  }
+  function draw() {
+    var G = geom(), extra = null;
+    drawGrid(G);
+    if (st.mode === 'tone') drawTone(G); else extra = drawMic(G);
+    drawLabels(G, extra);
+  }
+  function resize() {
+    var r = cv.getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
+    var w = Math.max(240, Math.round(r.width * dpr)), h = Math.round(w * 0.86);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    draw();
+  }
+  var raf = 0, frame = 0;
+  function loop() {
+    cancelAnimationFrame(raf);
+    if (st.mode !== 'mic') return;
+    draw(); if (++frame % 6 === 0) updateReadout();
+    raf = requestAnimationFrame(loop);
+  }
+
+  /* ================= readout ================= */
+  function row(l, v) { return '<dt>' + l + '</dt><dd>' + v + '</dd>'; }
+  function updateReadout() {
+    if ($('readout').hidden) return;
+    var html = '', warn = '', tb = TB[st.ti], vd = VDIV[st.vi];
+    if (st.mode === 'tone') {
+      var T = 1000 / st.f, peakDiv = st.amp / vd;
+      html = row('Frequency f', fmt(st.f, 4) + ' Hz') + row('Period T = 1 / f', fmt(T, 3) + ' ms') +
+        row('Amplitude (peak)', fmt(st.amp, 2) + ' V') + row('Peak-to-peak', fmt(2 * st.amp, 2) + ' V') +
+        row('Y-gain', vd + ' V/div') + row('Time base', tb + ' ms/div') +
+        row('One cycle on screen', fmt(T / tb, 3) + ' div') + row('Peak height on screen', fmt(peakDiv, 3) + ' div');
+      if (peakDiv > 4) warn = 'The trace is clipped at the screen edge: turn Y-gain up (more V/div) to see the whole wave.';
+    } else {
+      html = row('Y-gain', vd + ' a.u./div') + row('Time base', tb + ' ms/div') +
+        row('Frequency (estimated)', micInfo.f ? fmt(micInfo.f, 3) + ' Hz' : 'not enough cycles') +
+        row('Period (estimated)', micInfo.f ? fmt(1000 / micInfo.f, 3) + ' ms' : 'n/a') +
+        row('Peak-to-peak', fmt(micInfo.pp, 2) + ' a.u. (arbitrary units)');
+      warn = 'Mic scale is arbitrary units, not volts. Frequency is estimated from the last 0.7 s of sound.';
+    }
+    $('ro').innerHTML = html; $('rowarn').textContent = warn; $('rowarn').hidden = !warn;
+  }
+
+  /* ================= UI wiring ================= */
+  function applyMode() {
+    var mic = st.mode === 'mic';
+    $('m-tone').setAttribute('aria-pressed', String(!mic)); $('m-mic').setAttribute('aria-pressed', String(mic));
+    ['c-f', 'c-a'].forEach(function (id) { $(id).classList.toggle('off', mic); });
+    $('freq').disabled = mic; $('amp').disabled = mic; $('fnum').disabled = mic; $('wave').disabled = mic;
+    $('c-wave').classList.toggle('off', mic);
+    $('play').disabled = mic;
+    $('play').title = mic ? 'The generated tone is off while Mic input is on.' : '';
+    kY.setUnit(mic ? 'a.u./div' : 'V/div');
+    var mn = $('micnote');
+    mn.hidden = !mic;
+    if (mic) {
+      var sr = ctx ? ctx.sampleRate : 48000, buf = 32768 / sr * 1000;
+      mn.innerHTML = '<b>Mic input.</b> The generated tone is off so the microphone does not hear the speaker. Vertical scale: <b>arbitrary units</b> (a.u.), not volts. Time base is real time. The browser keeps the last ' + fmt(buf, 3) + ' ms of sound (' + Math.round(sr) + ' Hz sample rate), enough for the whole screen' + (buf / 10 >= 20 ? ' at every time base' : ' up to ' + fmt(buf / 10, 2) + ' ms/div, so at the slowest time bases only part of the screen fills') + '.';
+    }
+    $('play').setAttribute('aria-pressed', String(playing));
+    $('play').textContent = playing ? '\u25A0 Stop sound' : '\u25B6 Play sound';
+    update();
+  }
+  function update() {
+    $('fnum').value = st.f; $('freq').value = Math.round(fToPos(st.f));
+    $('amp').value = st.amp; $('amp-o').textContent = st.amp.toFixed(1) + ' V';
+    $('ext').hidden = st.wave !== 'triangle';
+    $('scope').setAttribute('aria-label', st.mode === 'mic'
+      ? 'Oscilloscope screen showing the live microphone waveform, ' + VDIV[st.vi] + ' arbitrary units per division, ' + TB[st.ti] + ' milliseconds per division'
+      : 'Oscilloscope screen showing a ' + st.wave + ' wave, ' + VDIV[st.vi] + ' volts per division, ' + TB[st.ti] + ' milliseconds per division');
+    if (st.mode === 'tone') draw();
+    updateReadout();
+  }
+  function setF(f) { f = Math.max(F_MIN, Math.min(F_MAX, f)); st.f = fmtF(f); audioParams(); update(); }
+  $('freq').addEventListener('input', function () { st.f = posToF(+this.value); audioParams(); update(); });
+  $('fnum').addEventListener('input', function () { var v = parseFloat(this.value); if (isFinite(v) && v >= F_MIN && v <= F_MAX) { st.f = Math.round(v * 10) / 10; audioParams(); draw(); $('freq').value = Math.round(fToPos(st.f)); updateReadout(); } });
+  $('fnum').addEventListener('change', function () { var v = parseFloat(this.value); setF(isFinite(v) ? v : st.f); });
+  $('amp').addEventListener('input', function () { st.amp = Math.round(+this.value * 10) / 10; audioParams(); update(); });
+  $('wave').addEventListener('change', function () { st.wave = this.value; audioWave(); update(); });
+  $('showro').addEventListener('change', function () { $('readout').hidden = !this.checked; updateReadout(); });
+  $('reset').addEventListener('click', function () {
+    st.f = 200; st.amp = 2; st.wave = 'sine'; st.vi = 3; st.ti = 3; $('wave').value = 'sine';
+    kY.set(3); kT.set(3); audioWave(); audioParams(); update();
+  });
+  $('play').addEventListener('click', function () {
+    if (st.mode === 'mic') return;
+    if (playing) { stopTone(); msg(''); }
+    else { try { startTone(); msg('Playing (volume is capped for classroom use).'); } catch (e) { playing = false; msg('Sound could not start in this browser.', true); } }
+    applyMode();
+  });
+  $('m-tone').addEventListener('click', function () { if (st.mode === 'tone') return; micOff(); st.mode = 'tone'; msg(''); applyMode(); draw(); });
+  $('m-mic').addEventListener('click', function () { if (st.mode === 'mic') return; micOn(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && st.mode === 'mic') loop(); });
+
+  /* optional starting values from the URL, e.g. ?f=500&tb=0.5&v=1&amp=2&wave=triangle&readout=1 */
+  (function () {
+    var f = parseFloat(q.get('f')); if (isFinite(f)) st.f = fmtF(Math.max(F_MIN, Math.min(F_MAX, f)));
+    var a = parseFloat(q.get('amp')); if (isFinite(a)) st.amp = Math.round(Math.max(0, Math.min(AMP_MAX, a)) * 10) / 10;
+    var vi = VDIV.indexOf(parseFloat(q.get('v'))); if (vi >= 0) { st.vi = vi; kY.set(vi); }
+    var ti = TB.indexOf(parseFloat(q.get('tb'))); if (ti >= 0) { st.ti = ti; kT.set(ti); }
+    if (q.get('wave') === 'triangle') { st.wave = 'triangle'; $('wave').value = 'triangle'; }
+    if (q.get('readout') === '1') { $('showro').checked = true; $('readout').hidden = false; }
+  })();
+
+  window.addEventListener('resize', function () { resize(); });
+  if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe(cv);
+  window.__osc = { st: st, geom: function () { var G = geom(); G.dpr = dpr; return G; }, audio: function () { return { ctx: !!ctx, state: ctx && ctx.state, osc: !!osc, playing: playing, gain: gain ? gain.gain.value : null, freq: osc ? osc.frequency.value : null, type: osc ? osc.type : null, micInfo: micInfo, mode: st.mode, sr: ctx && ctx.sampleRate }; } };
+  applyMode(); resize();
+})();
+</script>
+</body>
+</html>
