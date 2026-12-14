@@ -95,7 +95,7 @@ body.embed .graph{margin-top:8px}
   <section class="card controls" aria-label="Controls">
    <div class="iread"><span class="lab">Current I = V / R</span><output id="I-o">0.500 A</output><span class="sub2">current = rate of flow of charge</span></div>
    <div class="eq" id="eq" aria-live="polite">I = V / R = 6.0 V / 12 &Omega; = 0.500 A</div>
-   <p class="capnote" id="capnote" hidden>Animation capped above 4.0 A: the balls are shown at 12 per second so the flow does not become a blur. The value of I is exact.</p>
+   <p class="capnote" id="capnote" hidden>Animation capped above 6.0 A: the balls are shown at 60 per second so the flow does not become a blur. The value of I is exact.</p>
    <div class="ctl v"><label for="V">Potential difference (p.d.) V across the resistor <output id="V-o" for="V">6.0 V</output></label>
     <input type="range" id="V" min="0" max="12" step="0.5" value="6">
     <div class="ends"><span>0 V</span><span>6 V</span><span>12 V</span></div></div>
@@ -122,12 +122,12 @@ body.embed .graph{margin-top:8px}
 <details class="card note">
  <summary>Teaching note</summary>
  <p>The p.d. across the resistor is the difference between the potentials of its two contacts (left contact V, right contact 0 V). Resistance is defined by R = V / I, so I = V / R: a larger p.d. gives a larger current, and a larger resistance gives a smaller current. For this resistor R stays constant as V changes (Ohm&rsquo;s law), so I is proportional to V.</p>
- <p>Current is the rate of flow of charge. Each ball represents the same fixed amount of charge, and the number of balls passing any cross-section each second is proportional to I (3 balls per second for each ampere, capped at 12 balls per second above 4.0 A). With V = 0, nothing flows.</p>
+ <p>Current is the rate of flow of charge. Each ball represents the same fixed amount of charge, and the number of balls passing any cross-section each second is proportional to I (10 balls per second for each ampere, capped at 60 balls per second above 6.0 A). With V = 0, nothing flows.</p>
  <p>The current is the same at every cross-section of the resistor. In the narrow part the balls squeeze into fewer lanes and move faster, but the same number pass each second as at the wide ends.</p>
  <p>A larger resistance is drawn as a narrower restriction. Conventional current is opposite to electron flow: the conventional current arrow always points from high to low potential (left to right), whichever flow is shown.</p>
  <p>On the I&ndash;V graph the line is straight through the origin, with gradient = 1 / R.</p>
 </details>
-<p class="foot">Each ball represents a fixed amount of charge (1/3 C), and the flow rate is 3 balls per second per ampere (capped at 12 balls per second above 4.0 A), the same at every cross-section. The colour shows the potential, from the left contact (V) to the right contact (0 V). PhyChem Studio.</p>
+<p class="foot">Each ball represents a fixed amount of charge (0.1 C), and the flow rate is 10 balls per second per ampere (capped at 60 balls per second above 6.0 A), the same at every cross-section. The colour shows the potential, from the left contact (V) to the right contact (0 V). PhyChem Studio.</p>
 </div>
 <script>
 (function () {
@@ -137,14 +137,14 @@ body.embed .graph{margin-top:8px}
   var q = new URLSearchParams(location.search);
   if (q.get('embed') === '1') document.body.classList.add('embed');
 
-  var K_BALLS = 3;                       // balls per second for each ampere of current (each ball = fixed charge, 0.5 C)
-  var BALL_R = 10;                       // ball radius, design units
+  var K_BALLS = 10;                       // balls per second for each ampere of current (each ball = fixed charge, 0.1 C)
+  var BALL_R = 8;                       // ball radius, design units
   var SPEED = 120;                                    // ball speed in design units per second where the channel is fully wide
-  var LANE_GAP = 25;                   // vertical spacing of lanes
+  var LANE_GAP = 19;                   // vertical spacing of lanes
   var XL = 170, XR = 830, CY = 405, HALF_W = 120, HALF_N_MAX = 78, HALF_N_MIN = 13;
 
   function I_of() { return st.V / st.R; }
-  var RATE_CAP = 12;          // balls per second: above this (I > 4 A) the animation is capped and a note is shown
+  var RATE_CAP = 60;          // balls per second: above this (I > 6 A) the animation is capped and a note is shown
   function animRate() { return Math.min(K_BALLS * I_of(), RATE_CAP); }
   function capped() { return K_BALLS * I_of() > RATE_CAP + 1e-9; }
   function sig3(x) { if (x === 0) return '0'; return x.toPrecision(3); }
@@ -238,8 +238,8 @@ body.embed .graph{margin-top:8px}
     var elec = st.flow === 'electron';
     g.beginPath(); g.arc(x, y, BALL_R, 0, Math.PI * 2);
     g.fillStyle = elec ? '#2F6FD0' : '#F2B233'; g.fill();
-    g.lineWidth = 2; g.strokeStyle = elec ? '#123C78' : '#8A5A06'; g.stroke();
-    txt(elec ? '−' : '+', x, y + 0.5, 15, 800, elec ? '#FFFFFF' : '#4A2F00');
+    g.lineWidth = 1.5; g.strokeStyle = elec ? '#123C78' : '#8A5A06'; g.stroke();
+    txt(elec ? '−' : '+', x, y + 0.5, 12, 800, elec ? '#FFFFFF' : '#4A2F00');
   }
   function draw() {
     g.setTransform(S, 0, 0, S, 0, 0);
